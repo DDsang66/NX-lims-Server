@@ -51,6 +51,14 @@ public partial class dbContext : DbContext
 
     public virtual DbSet<FormulaStandardfamily> FormulaStandardfamilies { get; set; }
 
+    public virtual DbSet<MmtCalibrationConfig> MmtCalibrationConfigs { get; set; }
+
+    public virtual DbSet<MmtCurvePoint> MmtCurvePoints { get; set; }
+
+    public virtual DbSet<MmtSpecimen> MmtSpecimens { get; set; }
+
+    public virtual DbSet<MmtTest> MmtTests { get; set; }
+
     public virtual DbSet<OutboxEntry> OutboxEntries { get; set; }
 
     public virtual DbSet<ParamsturctureBuyer> ParamsturctureBuyers { get; set; }
@@ -712,6 +720,145 @@ public partial class dbContext : DbContext
                 .HasForeignKey(d => d.IdStandardFamily)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_formula_standardfamily_basic_standard_family");
+        });
+
+        modelBuilder.Entity<MmtCalibrationConfig>(entity =>
+        {
+            entity.ToTable("mmt_calibration_config");
+
+            entity.Property(e => e.Id)
+                .ValueGeneratedNever()
+                .HasColumnName("id");
+            entity.Property(e => e.BottomCoefficient).HasColumnName("bottom_coefficient");
+            entity.Property(e => e.TopCoefficient).HasColumnName("top_coefficient");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime2")
+                .HasColumnName("updated_at");
+            entity.Property(e => e.UpdatedBy)
+                .HasMaxLength(50)
+                .HasColumnName("updated_by");
+        });
+
+        modelBuilder.Entity<MmtCurvePoint>(entity =>
+        {
+            entity.HasKey(e => new { e.TestId, e.SpecimenNo, e.Surface, e.PointIndex })
+                .HasName("PK_mmt_curve_point");
+
+            entity.ToTable("mmt_curve_point");
+
+            // 声明关系（库里已有 FK_mmt_curve_point_mmt_test）: 让 EF 知道头的插入必须先于曲线,
+            // 同时 NoAction 与建表脚本一致, 不依赖级联删除。
+            entity.HasOne<MmtTest>()
+                .WithMany()
+                .HasForeignKey(e => e.TestId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.Property(e => e.TestId).HasColumnName("test_id");
+            entity.Property(e => e.SpecimenNo).HasColumnName("specimen_no");
+            entity.Property(e => e.Surface).HasColumnName("surface");
+            entity.Property(e => e.PointIndex).HasColumnName("point_index");
+            entity.Property(e => e.TimeSec).HasColumnName("time_sec");
+            entity.Property(e => e.R1).HasColumnName("r1");
+            entity.Property(e => e.R2).HasColumnName("r2");
+            entity.Property(e => e.R3).HasColumnName("r3");
+            entity.Property(e => e.R4).HasColumnName("r4");
+            entity.Property(e => e.R5).HasColumnName("r5");
+            entity.Property(e => e.R6).HasColumnName("r6");
+            entity.Property(e => e.Radius).HasColumnName("radius");
+        });
+
+        modelBuilder.Entity<MmtSpecimen>(entity =>
+        {
+            entity.ToTable("mmt_specimen");
+
+            entity.HasIndex(e => new { e.TestId, e.SpecimenNo }, "UX_mmt_specimen_test_specimen")
+                .IsUnique();
+
+            // 声明关系（库里已有 FK_mmt_specimen_mmt_test）: 没有它 EF 不保证先插记录头,
+            // 分开 AddAsync 时会先发 INSERT 试样导致外键冲突。
+            entity.HasOne<MmtTest>()
+                .WithMany()
+                .HasForeignKey(e => e.TestId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.Property(e => e.Id)
+                .ValueGeneratedNever()
+                .HasColumnName("id");
+            entity.Property(e => e.TestId).HasColumnName("test_id");
+            entity.Property(e => e.SpecimenNo).HasColumnName("specimen_no");
+            entity.Property(e => e.WtTop).HasColumnName("wt_top");
+            entity.Property(e => e.WtBottom).HasColumnName("wt_bottom");
+            entity.Property(e => e.ArTop).HasColumnName("ar_top");
+            entity.Property(e => e.ArBottom).HasColumnName("ar_bottom");
+            entity.Property(e => e.MwrTop).HasColumnName("mwr_top");
+            entity.Property(e => e.MwrBottom).HasColumnName("mwr_bottom");
+            entity.Property(e => e.SsTop).HasColumnName("ss_top");
+            entity.Property(e => e.SsBottom).HasColumnName("ss_bottom");
+            entity.Property(e => e.Aopi).HasColumnName("aopi");
+            entity.Property(e => e.Ommc).HasColumnName("ommc");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime2")
+                .HasColumnName("created_at");
+        });
+
+        modelBuilder.Entity<MmtTest>(entity =>
+        {
+            entity.ToTable("mmt_test");
+
+            entity.HasIndex(e => new { e.SourceSystem, e.LegacySid }, "UX_mmt_test_source_legacy")
+                .IsUnique()
+                .HasFilter("[legacy_sid] IS NOT NULL");
+
+            entity.HasIndex(e => e.TestDate, "IX_mmt_test_test_date");
+
+            entity.Property(e => e.Id)
+                .ValueGeneratedNever()
+                .HasColumnName("id");
+            entity.Property(e => e.RecordName)
+                .HasMaxLength(100)
+                .HasColumnName("record_name");
+            entity.Property(e => e.TestDate)
+                .HasColumnType("datetime2")
+                .HasColumnName("test_date");
+            entity.Property(e => e.StandardNo)
+                .HasMaxLength(50)
+                .HasColumnName("standard_no");
+            entity.Property(e => e.Material)
+                .HasMaxLength(100)
+                .HasColumnName("material");
+            entity.Property(e => e.SampleNo)
+                .HasMaxLength(100)
+                .HasColumnName("sample_no");
+            entity.Property(e => e.SampleName)
+                .HasMaxLength(200)
+                .HasColumnName("sample_name");
+            entity.Property(e => e.SpecimenRadiusMm)
+                .HasColumnType("decimal(9, 2)")
+                .HasColumnName("specimen_radius_mm");
+            entity.Property(e => e.EquipmentModel)
+                .HasMaxLength(50)
+                .HasColumnName("equipment_model");
+            entity.Property(e => e.Temperature).HasColumnName("temperature");
+            entity.Property(e => e.Humidity).HasColumnName("humidity");
+            entity.Property(e => e.Operator)
+                .HasMaxLength(50)
+                .HasColumnName("operator");
+            entity.Property(e => e.SpecimenCount).HasColumnName("specimen_count");
+            entity.Property(e => e.TopCoefficient).HasColumnName("top_coefficient");
+            entity.Property(e => e.BottomCoefficient).HasColumnName("bottom_coefficient");
+            entity.Property(e => e.MetricsSource)
+                .HasMaxLength(20)
+                .HasColumnName("metrics_source");
+            entity.Property(e => e.SourceSystem)
+                .HasMaxLength(20)
+                .HasColumnName("source_system");
+            entity.Property(e => e.LegacySid).HasColumnName("legacy_sid");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime2")
+                .HasColumnName("created_at");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(50)
+                .HasColumnName("created_by");
         });
 
         modelBuilder.Entity<OutboxEntry>(entity =>
