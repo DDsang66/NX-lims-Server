@@ -20,10 +20,12 @@ checklist docx 的生成编排。业务规则不写在这里——纯计算在�
 |---|---|---|
 | `CheckListAppService.cs` | 应用服务（`IScopedDependency`） | 对外入口：参数计算、清单查询、checklist docx 生成编排 |
 | `CheckListTestParamResolver.cs` | 应用服务（`IScopedDependency`） | checklist 侧 testParam 补齐：查条件池 → 分包合成 testcondition → 回写 DTO |
+| `DimensionalStabilityAppendixResolver.cs` | 应用服务（`IScopedDependency`） | DIM_001 洗后尺寸附表：按 State 选表、合并测点展开、拼书签字典、容量校验 |
 
 对应契约：
 - `src\Application\Interface\ICheckListAppService.cs`
 - `src\Application\Interface\ICheckListTestParamResolver.cs`（本次新增）
+- `src\Application\Service\CheckListContext\IDimensionalStabilityAppendixResolver.cs`（本次新增）
 
 ---
 
@@ -35,9 +37,9 @@ checklist docx 的生成编排。业务规则不写在这里——纯计算在�
 | `GetCheckListAsync` | `Guid checkListId`、`CancellationToken ct` | `Task<Result<CheckListResponseDto>>` | 供前端展示；内部用 `ProcessParameterCutting` 剥离 `SpecimenArea`/`SpecimenNum`/`Remark` 并回填 `CuttingMethod` |
 | `GenerateCheckListAsync` | `CheckListGenerateDto dto`、`CancellationToken ct` | `Task<Result<DocxUrlResponseDto>>` | 生成 checklist docx；在调 Adapter 前先调 `ICheckListTestParamResolver` 补齐 testParam，失败则结构化日志 + 阻断 |
 
-**依赖注入（8 个）**：`IUnitOfWork`、`ICheckListRepository`、`CheckListAdapter`、
+**依赖注入（9 个）**：`IUnitOfWork`、`ICheckListRepository`、`CheckListAdapter`、
 `IFileStorageService`、`IConditionPoolRepository`、`IParamGenerationUseCaseService`、
-`ICheckListTestParamResolver`、`ILogger<CheckListAppService>`。
+`ICheckListTestParamResolver`、`IDimensionalStabilityAppendixResolver`、`ILogger<CheckListAppService>`。
 
 > ⚠️ `ProcessParameterCutting` 会**移除** `SpecimenArea` / `SpecimenNum` / `Remark`，它只服务于
 > `GetCheckListAsync` 的展示链路。**checklist docx 生成链路不经过它**，直接从聚合与条件池计算——
@@ -113,6 +115,37 @@ checklist docx 的生成编排。业务规则不写在这里——纯计算在�
 
 ---
 
+## 4.5 `DimensionalStabilityAppendixResolver` 契约
+
+### `Resolve(CheckListItem item, ConditionPool pool)`
+
+**职责**：`TestItemId == DIM_001` 时，按 `ConditionPool.Conditions["State"]` 决定保留模板中的
+哪张洗后尺寸附表（Fabric / Garment），并算出让 Adapter 写入的书签字典。
+
+| 项 | 内容 |
+|---|---|
+| 返回 | 非 DIM_001 返回 `null`；DIM_001 返回 `AppendixBookmarkResult(RetainMarker, RemoveMarker, Values)` |
+| State 取值 | **精确比较** `Fabric` / `Garment`（`OrdinalIgnoreCase`）；条件池里是干净的键值对，不做包含匹配 |
+| 书签 | 按 State 选前缀：Fabric → `Sample_data_fabric_n` / `After_wash_data_fabric_n`；Garment → `Sample_data_garment_n` / `After_wash_data_garment_n`。编号从 1 起。与 datasheet 侧 `BuildBookmarkMap`（无前缀）**刻意不同**——checklist 模板中两个区块并存 |
+| 非 DIM_001 | `Resolve` 返回 `null`，`CheckListAdapter` 据此按 `Annex_*_start` / `_end` 四个书签删除两块附表（各自的区间不相交）。marker 与书签常量都在 `AppendixBookmarkResult`，避免 Infrastructure 反向依赖 Application |
+| 容量 | Fabric 6 / Garment 2，超容量**抛异常**（截断会让实验室拿到缺测点的清单） |
+| 异常 | 缺 `State`、State 取值非法、容量不足，三类均抛 `InvalidOperationException` 并带 `CheckListId` |
+
+### 两条关键设计取舍
+
+1. **合并全部测点，不按分包**：附表没有 testcondition，分包维度对它无意义。
+   若按分包各展开一次，同名字书签会在同一张表里互相覆盖，因此先
+   `PackByParamSet(item).SelectMany(p => p.TestPointIds).Distinct()` 得到测点全集，
+   构造 unified `TestPointPackage` 后再统一 `ExpandByWashCycle`（该方法只读 `TestPointIds`，第二参数传 null 即可）。
+2. **不调 `BuildBookmarkMap`**：它需要 `Template` 取容量（`SampleDataAreaCount` / `AfterWashDataCount`），
+   而 checklist 模板里 Fabric / Garment 容量不同（6 / 2），单个字段表达不了。
+   故只复用 `PackByParamSet` 与 `ExpandByWashCycle`，字典自己拼。
+
+> `AppendixBookmarkResult` 放在 `src\Domain\Contract\Util\`：需同时被应用层（组装）与
+> Infrastructure 层（Word 写入）引用，放在任一侧都会造成反向依赖。
+
+---
+
 ## 5. 生成时序约定（显式化的隐性约定）
 
 > 以下是**约定而非缺陷**，请勿当作 bug 修复：
@@ -151,6 +184,11 @@ checklist docx 的生成编排。业务规则不写在这里——纯计算在�
 | `bc627f0` | **CuttingMethod 去重生效**：原实现只按换行拆（而实际数据是 `; ` 分隔），导致相同值重复三遍；改为按行 + `;` 双拆后去重，并按原形态回拼。 |
 | `bc627f0` | 文件由 `README.md` 更名为 `AGENTS.md`：避免与项目根 README 混淆，且复数形式可被主流 AI 编码工具自动发现并挂载为目录上下文。内容未变更。 |
 | `ffa16de` | `ProcessParameterCutting` 新增提取 `Remark`：从 `Parameter` 的 `values` 中读出、以 `Remark=xxx` 追加进 `CuttingMethod`（组内顺序 `SpecimenArea → SpecimenNum → Remark`，多测点组以 `"; "` 连接），并从 `Parameter` 中移除该键；成组判空条件同步扩展为三字段任一非空。仅作用于 `GetCheckListAsync` 展示链路。 |
+| `9ca5e4d` | 新增 `IDimensionalStabilityAppendixResolver` / `DimensionalStabilityAppendixResolver`：DIM_001（Determination of Dimensional Stability Change in Washing）在 checklist 中按 `ConditionPool.Conditions["State"]` 选择洗后尺寸附表（Fabric / Garment）并填入测点与洗涤次数。`CheckListAppService` 依赖增至 9 个，在调用 Adapter 前算出 `AppendixBookmarkResult` 并透传；`AppendixBookmarkResult` 置于 `Domain.Contract.Util` 避免反向依赖。 |
+| `9ca5e4d` | **书签按区块区分**：`Sample_data_{n}` / `After_wash_data_{n}` 改为按 State 选前缀 `_fabric_` / `_garment_`。原因：checklist 模板中两个区块并存，共用同名书签会被 `BookmarkReplacer` 一起填成同一份值。datasheet 侧 `BuildBookmarkMap` 保持无前缀，**两边刻意不同**。 |
+| `9ca5e4d` | **非 DIM_001 时删除两块附表**：`Resolve` 返回 `null` 表示本次不是 DIM_001，由 `CheckListAdapter` 据此删除 Fabric 与 Garment 两个区块（原实现用 `if (appendix != null)` 包住调用，导致非缩率项目的 checklist 残留两块空表）。marker 常量上提到 `AppendixBookmarkResult.FabricMarker` / `GarmentMarker`，使 Infrastructure 层不必反向引用 Application 接口。 |
+| `054c2f0` | 附表区块定位改为书签驱动：`CheckListAdapter` 通过 `AppendixBookmarkResult` 里的 `Annex_fabric_start` / `Annex_fabric_end` / `Annex_garment_start` / `Annex_garment_end` 四个书签界定范围，不再靠标题文字与 Body 末尾。本层 `Resolve` 的契约不变（仍返回 `RetainMarker` / `RemoveMarker` / `Values`），仅 `AppendixBookmarkResult` 新增 4 个书签常量。 |
+| `054c2f0` | 非 DIM_001 时恢复删除两块附表：`CheckListAdapter.FillCheckList` 改为无条件调用 `FillDimensionalStabilityAppendix`，方法内 `appendix == null` 分支按 `Annex_*_start` / `_end` 两个不相交区间删除。本层 `Resolve` 契约不变。 |
 
 ---
 

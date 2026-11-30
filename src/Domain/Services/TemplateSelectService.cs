@@ -56,6 +56,15 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Services
 
             if (matched.Count > 1)
             {
+                // ★ opt-in 兜底择优：只有当「非兜底」模板恰好剩一个时才启用。
+                //   若没有任何模板声明 IsFallback，nonFallback 与 matched 等长，
+                //   下面会直接落到原 throw 分支 —— 改造前后行为完全一致，存量模板无需迁移。
+                //   这是显式配置（模板自己声明 IsFallback）而非「键多者胜」那种隐式特异性优先级。
+                var nonFallback = matched.Where(t => !IsFallback(t)).ToList();
+
+                if (nonFallback.Count == 1)
+                    return nonFallback[0];
+
                 // 冲突时打印详情，方便排查数据问题
                 var conflictDetail = string.Join(" | ", matched.Select(t =>
                     $"{t.Id.Value}[{string.Join(",", t.TemplateIndex!.Values.Select(v => $"{v.Key}={v.Value}"))}]"));
@@ -75,6 +84,29 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Services
                 throw new ArgumentException("模板URL不能为空", nameof(templateUrl));
 
             return _templateRepository.FindByUrl(templateUrl);
+        }
+
+        /// <summary>
+        /// 判断模板是否声明为「兜底模板」。
+        ///
+        /// 兜底语义：同一 TestItemId 下既有专用模板又有通用模板时，专用模板命中即胜出；
+        /// 只有专用模板全部不命中时才轮到兜底模板。
+        ///
+        /// 该键**不参与 <see cref="MatchesAll"/> 约束**——conditions 里永远没有 IsFallback，
+        /// 所以它只是被本类读取的元数据，不会影响任何模板的匹配范围。
+        /// </summary>
+        /// <param name="template">待判定的模板。</param>
+        /// <returns>true 表示该模板为兜底模板。</returns>
+        private static bool IsFallback(Template template)
+        {
+            if (template.TemplateIndex?.Values == null) return false;
+            if (!template.TemplateIndex.Values.TryGetValue("IsFallback", out var raw)) return false;
+
+            // JSON 经 NormalizeJsonElement 归一化后通常是 bool；
+            // 兼容字符串写法，避免因归一化路径差异导致标记失效。
+            return raw is bool flag
+                ? flag
+                : string.Equals(raw?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

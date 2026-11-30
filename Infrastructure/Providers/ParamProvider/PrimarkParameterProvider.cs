@@ -420,7 +420,7 @@ namespace NX_lims_Softlines_Command_System.Infrastructure.Providers.ParamProvide
                 ReportNumber = p.OrderNumber!,
                 DryProcedure = "Tumble dry",
                 SpecialCareInstruction = p.Sci,
-                Temperature = p.WashingProcedure!.Contains("3") ? "30" : "40",
+                Temperature = AttachmentTemperatureHelper(p.WashingProcedure),
                 WashingProcedure = p.WashingProcedure,
                 Detergent = "ECE(A)",
                 //AfterWash = p.AfterWash?.Any() == true ? string.Join(",", p.AfterWash) : null,
@@ -773,7 +773,7 @@ namespace NX_lims_Softlines_Command_System.Infrastructure.Providers.ParamProvide
             var rate = _helper.CompositionRate(fiberComposition, "Elastane")+_helper.CompositionRate(fiberComposition, "Spandex");
             if (rate == 0) return Result = "N/A";
             if (MenuName == "PTC07" || MenuName == "PTC08") return Result = "20";
-            else if (FetchSamplePropertyValue(sampleDesc, "Apparel Type").Contains("Seam Free")) 
+            else if (FetchSamplePropertyValue(sampleDesc, "Apparel Type").Contains("Seam Free")&&MenuName !="PTC15A") 
             {
                 return Result = "15";
             }
@@ -816,6 +816,13 @@ namespace NX_lims_Softlines_Command_System.Infrastructure.Providers.ParamProvide
         {
             var Result = AfterWashing?.Any() == true ? string.Join(",", AfterWashing) : null;
             return Result;
+        }
+
+        private string? AttachmentTemperatureHelper(string? WashingProcedure)
+        {
+            var Temperature = WashingProcedure!.Contains("3") ? "40" 
+                : WashingProcedure!.Contains("4")?"50":"60";
+            return Temperature;
         }
 
         /*----------------------------------------------------------------------------------------------------------------------------*/

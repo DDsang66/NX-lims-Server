@@ -107,6 +107,66 @@ flowchart LR
 **长文本不在 docx 里**：`TestCondition` 的正文作为「条件文本模板」存在模板实体的关联数据中，
 docx 里只留一个 `TestCondition` 书签接最终结果。
 
+### 1.4 文本内换行：用 `[/n]` 标记
+
+模板里的条件文本是**纯文本**，无法直接表达 Word 换行；而 `<w:t>` 内部的真实换行会被 Word 忽略，
+必须写成 `<w:br/>` 才会断行。因此约定用显式标记：
+
+| 项 | 规定 |
+|---|---|
+| 标记 | `[/n]`（由 `TextReplaceHelper.LineBreakMarker` 定义，`src\Infrastructure\TemplateEngine\TextReplaceHelper.cs`） |
+| 为什么不用 `\n` | 模板是人工编辑的纯文本，内容里本来就可能出现反斜杠 n 或真实换行；显式标记不会与内容混淆 |
+| 写入形态 | 渲染时转成 `<w:br/>`：书签替换是同一个 Run 内 `Text` / `Break` 交替；单元格填充是先归一化成 `\r\n` 再按行拆 Run |
+
+**两个渲染出口都必须认这个标记，只改一处会导致不一致**：
+
+| 出口 | 位置 | 处理方式 |
+|---|---|---|
+| datasheet 书签替换 | `DataSheetFillingEngine.ReplaceBookmarkContent` | 按标记 `Split` → 段间插 `Break` |
+| checklist 单元格填充 | `CheckListAdapter.SetCellText` | 先 `TextReplaceHelper.NormalizeLineBreaks` 归一化为 `\r\n`，再走原有拆行逻辑 |
+
+> 违反后果：同一段 testcondition 文本会在一份 docx 里显示成多行、在另一份里显示字面 `[/n]`。
+> 另：本约定只识别 `[/n]`，**不把 `\r\n` 当作换行**——后者会静默改变存量模板文本的输出。
+
+### 1.5 兜底模板：`IsFallback`
+
+同一 `TestItemId` 下可能同时存在「专用模板」与「通用模板」（例如 ASTM 用专用模板、其余标准共用一张）。
+`MatchesAll` 只做「相等」比对、且遍历的是 conditions，因此**通用模板不配标准键并不等于优先级低**——
+它对任何标准都成立，会与专用模板同时命中，触发「索引条件命中了 N 个模板」的异常。
+
+解法是在**通用模板**的 `TemplateIndex` 里显式声明：
+
+| 模板 | TemplateIndex 写法 |
+|---|---|
+| ASTM 专用 | `{ "TestItemId": "X", "StandardMethod": "ASTM D1234" }` |
+| 通用兜底 | `{ "TestItemId": "X", "IsFallback": true }` |
+
+| 项 | 规定 |
+|---|---|
+| 键名 / 类型 | `IsFallback` / `bool`（`true` 表示兜底；省略或 `false` 表示普通模板） |
+| 参与匹配？ | **否**。conditions 里没有该键，`MatchesAll` 不会检查它，因此不影响任何模板的匹配范围 |
+| 裁决规则 | 多命中时，若「非兜底」模板恰好剩 1 个 → 返回它；否则仍抛冲突异常 |
+| 存量影响 | **零**。所有模板都不配该键时，行为与改造前逐字一致，无需数据迁移 |
+| 约束 | 同一 `TestItemId` 下**不应有多个兜底模板**（≥ 2 个兜底时会抛异常，这是刻意的保护） |
+
+> 该机制是 **opt-in** 的：`IsFallback` 是显式配置，不是「键多者胜」那种隐式特异性优先级。
+> 实现位置：`TemplateSelectService.FindByIndex` 的唯一性判定 + 私有辅助 `IsFallback(Template)`。
+
+### 1.6 书签替换：统一走 `BookmarkReplacer`
+
+书签替换（找到同名 `BookmarkStart` → 清空其区间内的 Run → 按 `[/n]` 重建文本）此前是
+`DataSheetFillingEngine` 的私有实现。checklist 侧出现同样需求（DIM_001 洗后尺寸附表）后，
+抽成 `src\Infrastructure\TemplateEngine\BookmarkReplacer.cs`：
+
+| 项 | 内容 |
+|---|---|
+| 入口 | `public static void Replace(MainDocumentPart mainPart, IReadOnlyDictionary<string, string> values)` |
+| 语义 | 只替换字典里存在同名键的书签，其余书签保持原样 |
+| 换行 | 值中的 `[/n]` 转 `<w:br/>`，与 §1.4 同一套约定 |
+| 使用方 | `DataSheetFillingEngine`（整份文书）、`CheckListAdapter.FillDimensionalStabilityAppendix`（附表） |
+
+> 不要再写第二份书签替换实现。两份并存会在 `[/n]` 解码或 Run 复用规则上悄悄分叉。
+
 ---
 
 ## 2. 三个待确认问题的核实结论
@@ -142,7 +202,7 @@ flowchart TD
 | 状态过滤 | 只认 `TemplateStatus.Published`（`Draft=0 / Superseded=1 / Published=2 / Archived=3`，**无 `Active` 枚举值**） | L48、`Enums\TemplateStatus.cs` |
 | 逐条件匹配 | `MatchesAll`：遍历 **conditions**，index 里没有该 key → `continue`（跳过不算不匹配）；有则 `AreEqual` 必须相等 | L83-95 |
 | 值比较 | `string` 走 `Trim()` + `OrdinalIgnoreCase`；两者皆数值走 `Convert.ToDecimal` 比较 | L100-116 |
-| 唯一性 | **不是"命中即停"** —— 全量 `MatchesAll` 后再判 `Count`；`==0` 返 null，`>1` **抛异常**，`==1` 返回 | L53-69 |
+| 唯一性 | **不是"命中即停"** —— 全量 `MatchesAll` 后再判 `Count`；`==0` 返 null，`==1` 返回；`>1` 时先做**兜底择优**（见 §1.5：若「非 `IsFallback`」模板恰好剩 1 个则返回它），否则**抛异常** | L53-76 |
 
 > ⚠️ **与你的描述存在一处差异**：你说"检索到唯一即停止"，实际实现是「**全量匹配后要求唯一，冲突即抛异常**」（L57-67）。
 > 语义上确实要求唯一，但实现上不早停。这带来一个实际差别：命中 2 个时是**抛错**而非返回第一个 ——
@@ -335,3 +395,6 @@ E 涉及 XML 结构改写，务必先补 §4.3 的模板契约测试与书签大
 |---|---|
 | `bc627f0` | 文件由 `README.md` 更名为 `AGENTS.md`：避免与项目根 README 混淆，且复数形式可被主流 AI 编码工具自动发现并挂载为目录上下文。内容未变更（仅同步更新指向 `WordTemplateAdapter\AGENTS.md` 与 `DataSheetContext\AGENTS.md` 的引用）。 |
 | `ffa16de` | 登记 §3.5：`TestConditionCount` 的书签校验是单向的（只查「Count>0 但无签名」，不查「有签名但 Count=0」），建议发布时补反向告警。同次改造将合成器口径对齐到该字段（`TestConditionComposer.ComposeText` 在 `Count <= 0` 时返回空串）。 |
+| `9ca5e4d` | 新增 §1.4「文本内换行：用 `[/n]` 标记」。`TextReplaceHelper` 新增 `LineBreakMarker` 常量与 `NormalizeLineBreaks` 方法；两个渲染出口同时接入（`DataSheetFillingEngine.ReplaceBookmarkContent` 转 `<w:br/>`、`CheckListAdapter.SetCellText` 先归一化）。此前 datasheet 侧只写单个 `Text`，`<w:t>` 内换行被 Word 忽略，导致 datasheet 无法多行而 checklist 可以。 |
+| `9ca5e4d` | 新增 §1.5「兜底模板：`IsFallback`」。`TemplateSelectService.FindByIndex` 的唯一性判定改为 **opt-in 兜底择优**：多命中时若「非 `IsFallback`」模板恰好剩 1 个则返回它，否则仍按原逻辑抛异常。新增私有辅助 `IsFallback(Template)`（兼容 `bool` 与字符串两种归一化结果）。存量模板零影响——不配该键时 `nonFallback` 与 `matched` 等长，必然落到原 `throw` 分支。§2.1 唯一性行同步更新（部分行号因插入代码而后移）。 |
+| `9ca5e4d` | 新增 §1.6「书签替换：统一走 `BookmarkReplacer`」。书签替换从 `DataSheetFillingEngine` 私有方法（原 `ReplaceBookmarks` / `ReplaceBookmarkContent`）抽为公共静态类，供 datasheet 与 checklist（DIM_001 附表）共用；`[/n]` 解码逻辑随之迁移，`DataSheetFillingEngine` 改为委托调用。 |

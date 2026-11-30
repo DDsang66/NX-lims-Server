@@ -1238,6 +1238,7 @@ namespace NX_lims_Softlines_Command_System.Application.Services.ExcelService.Pri
                 {
                     ["BC1"] = (wp, np, row, esDto, sample) => esDto.ReportNumber!,
                     ["AR4"] = (wp, np, row, esDto, sample) => row.standards!,
+                    ["BR52"] = (wp, np, row, esDto, sample) => wp.Temperature!,
                     ["AR54"] = (wp, np, row, esDto, sample) => string.IsNullOrEmpty(wp.SpecialCareInstruction) ? "-" : wp.SpecialCareInstruction
                 },
                 ["Stability to Dry Cleaning"] = (wp, np, row, esDto, sample) => new Dictionary<string, Func<WetParameterIso, NormalParameter, NewSelectedRows, ExcelSubmitDto, string, string>>

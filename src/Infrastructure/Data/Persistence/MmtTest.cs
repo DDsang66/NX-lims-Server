@@ -1,8 +1,8 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 
 namespace NX_lims_Softlines_Command_System.src.Infrastructure.Data.Persistence;
 
-/// <summary>MMT 测试记录头（对应 dbo.mmt_test，一次测试一行）。</summary>
 public partial class MmtTest
 {
     public Guid Id { get; set; }
@@ -35,10 +35,8 @@ public partial class MmtTest
 
     public double BottomCoefficient { get; set; }
 
-    /// <summary>computed / legacy_tabulated</summary>
     public string MetricsSource { get; set; } = null!;
 
-    /// <summary>new / legacy</summary>
     public string SourceSystem { get; set; } = null!;
 
     public int? LegacySid { get; set; }
@@ -46,4 +44,8 @@ public partial class MmtTest
     public DateTime CreatedAt { get; set; }
 
     public string? CreatedBy { get; set; }
+
+    public virtual ICollection<MmtCurvePoint> MmtCurvePoints { get; set; } = new List<MmtCurvePoint>();
+
+    public virtual ICollection<MmtSpecimen> MmtSpecimens { get; set; } = new List<MmtSpecimen>();
 }

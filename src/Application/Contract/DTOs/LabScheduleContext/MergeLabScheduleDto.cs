@@ -18,8 +18,8 @@
         public string TestGroup { get; set; } = string.Empty;
 
         /// <summary>
-        /// 选中的item
+        /// 选中的 DataSheet 文档（每项可单独指定是否复制页眉页脚）。
         /// </summary>
-        public string[] SelectedDataSheetUrls { get; set; } = Array.Empty<string>();
+        public MergeDataSheetItemDto[] SelectedDataSheets { get; set; } = Array.Empty<MergeDataSheetItemDto>();
     }
 }

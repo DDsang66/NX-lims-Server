@@ -67,7 +67,7 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
                 if (expanded) System.Diagnostics.Debug.WriteLine($"[DataSheetFilling] area expanded for {model.ReportNumber}");
 
                 // 3. 替换所有匹配的书签（此刻编号 1..M 全部能在文档中命中）
-                ReplaceBookmarks(mainPart, bookmarkValues);
+                BookmarkReplacer.Replace(mainPart, bookmarkValues);
 
                 mainPart.Document.Save();
 
@@ -552,61 +552,6 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
             }
 
             return bookmarkValues;
-        }
-
-        /// <summary>
-        /// 替换文档中的所有书签
-        /// </summary>
-        private void ReplaceBookmarks(MainDocumentPart mainPart, Dictionary<string, string> bookmarkValues)
-        {
-            var bookmarks = mainPart.Document.Body!.Descendants<BookmarkStart>()
-                .Where(b => bookmarkValues.ContainsKey(b.Name!)).ToList();
-
-            foreach (var bookmark in bookmarks)
-            {
-                var bookmarkEnd = mainPart.Document.Body.Descendants<BookmarkEnd>()
-                    .FirstOrDefault(e => e.Id == bookmark.Id);
-
-                if (bookmarkEnd == null) continue;
-
-                var paragraph = bookmark.Ancestors<Paragraph>().FirstOrDefault();
-                if (paragraph == null) continue;
-
-                var runsBetween = paragraph.Elements<Run>()
-                    .SkipWhile(r => !r.Elements<BookmarkStart>().Any(b => b.Id == bookmark.Id))
-                    .TakeWhile(r => !r.Elements<BookmarkEnd>().Any(e => e.Id == bookmarkEnd.Id))
-                    .ToList();
-
-                var targetValue = bookmarkValues[bookmark.Name!];
-                ReplaceBookmarkContent(bookmark, bookmarkEnd, runsBetween, targetValue);
-            }
-        }
-
-        /// <summary>
-        /// 替换单个书签的内容
-        /// </summary>
-        private void ReplaceBookmarkContent(BookmarkStart bookmark, BookmarkEnd bookmarkEnd,
-            List<Run> runsBetween, string targetValue)
-        {
-            if (runsBetween.Any())
-            {
-                // 保留第一个Run的格式，替换其文本
-                var firstRun = runsBetween.First();
-                firstRun.RemoveAllChildren<Text>();
-                firstRun.Append(new Text(targetValue) { Space = SpaceProcessingModeValues.Preserve });
-
-                // 移除范围内多余的Run
-                foreach (var run in runsBetween.Skip(1))
-                {
-                    run.Remove();
-                }
-            }
-            else
-            {
-                // 若书签内无内容，在 BookmarkStart 后插入新 Run
-                var newRun = new Run(new Text(targetValue) { Space = SpaceProcessingModeValues.Preserve });
-                bookmark.Parent!.InsertAfter(newRun, bookmark);
-            }
         }
 
         /// <summary>
