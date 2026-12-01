@@ -5,7 +5,7 @@ using NX_lims_Softlines_Command_System.src.Domain.Share.DependencyInject;
 
 namespace NX_lims_Softlines_Command_System.src.Infrastructure.Configuration
 {
-    public class ServerConfig : IServerConfig, IScopedDependency
+    public class ServerConfig: IServerConfig, IScopedDependency
     {
         private readonly IHttpContextAccessor _httpContextAccessor;
 

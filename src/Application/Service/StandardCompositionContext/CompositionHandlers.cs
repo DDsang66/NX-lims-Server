@@ -134,5 +134,32 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.StandardCompo
 
             return maxComposition?.SecondaryClassificationEn!;
         }
+
+
+        [FieldHandler("RateOfElastane")]
+        public object HandleRateOfElastane(object input, Dictionary<string, object> context = null)
+        {
+            if (input is not Dictionary<string, object> dict)
+                return 0;
+            if (!dict.TryGetValue("composition", out var compositionObj))
+                return 0;
+            if (compositionObj is not System.Text.Json.JsonElement jsonElement)
+                return 0;
+            if (jsonElement.ValueKind != System.Text.Json.JsonValueKind.Array)
+                return 0;
+
+            var options = new System.Text.Json.JsonSerializerOptions
+            {
+                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+            };
+
+            var compositions = System.Text.Json.JsonSerializer.Deserialize<List<CompositionCalculateDto>>(jsonElement.GetRawText(), options);
+
+            return compositions?
+                    .Where(c => c.CompositionNameEn == "Elastane" 
+                    || c.CompositionNameEn == "Elastondiene" 
+                    || c.CompositionNameEn == "Spandex")
+                    .Sum(c => c.Rate) ?? 0;
+        }
     }
 }

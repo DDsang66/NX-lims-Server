@@ -73,6 +73,9 @@ Engine 自己 WordprocessingDocument.Open → 按行列坐标 SetCellText → Sa
 
 - **内部流程**：`BuildBookmarkValues(model)` 拍平为字典 → `ReplaceBookmarks(mainPart, dict)`
   遍历书签 → `ReplaceBookmarkContent(bookmarkStart, bookmarkEnd, ...)` 就地换 Run。
+- **换行**：书签值中的 `[/n]`（`TextReplaceHelper.LineBreakMarker`）会转成 `<w:br/>`。
+  实现是**单 Run 内 `Text` / `Break` 交替**（不是每行一个 Run），样式天然取自书签内第一个 Run 的 `RunProperties`。
+  必须用 `Break` 而不能直接写 `\r\n`：`<w:t>` 内部的换行会被 Word 忽略——这也是此前 datasheet 无法多行而 checklist 可以的原因。
 - ⚠️ 该实现的书签替换有结构缺陷，见 §7.1。
 
 ---
@@ -84,22 +87,109 @@ Engine 自己 WordprocessingDocument.Open → 按行列坐标 SetCellText → Sa
 
   | 方法 | 入参 | 出参 | 说明 |
   |---|---|---|---|
-  | `FillCheckListAsync` | `string filePath`、`CheckListGenerateDto model`、`Bitmap? barcode = null` | `Task` | 异步壳，条形码可空 |
-  | `FillCheckList` | `string filePath`、`CheckListGenerateDto model`、`Bitmap barcode` | `void` | 同步实现，条形码必填 |
+  | `FillCheckListAsync` | `string filePath`、`CheckListGenerateDto model`、`Bitmap? barcode = null`、`AppendixBookmarkResult? appendix = null` | `Task` | 异步壳，条形码与附表均可空 |
+  | `FillCheckList` | `string filePath`、`CheckListGenerateDto model`、`Bitmap barcode`、`AppendixBookmarkResult? appendix = null` | `void` | 同步实现，条形码必填；`appendix` 为 null 时整个附表环节跳过 |
 
 - **关键私有成员**：`FillGroupTable`（按分组填表，超容量克隆行）、`FillDataRow`、
   `LocateMainTable`、`GetTableByBookmark`、`GetClonedDataRow`、`UpdateGroupName`、
-  `FillReportNumber`、`FillBarcode`、`InsertBarcodeIntoCell`、`CreateBarcodeDrawing`、`GetNextImageId`
+  `FillReportNumber`、`FillBarcode`、`InsertBarcodeIntoCell`、`CreateBarcodeDrawing`、`GetNextImageId`、
+  `FillDimensionalStabilityAppendix`（DIM_001 洗后尺寸附表）
 - **布局常量**：`ChecklistLayout`（L387-398）
   - `MainTableMarker = "CheckListTable"`、`BarcodeTableMarker = "Barcode"`
   - `BarcodeRow = 4` / `BarcodeCol = 4`、`ReportNoRow = 0` / `ReportNoCol = 1`
 - **Test Param 列（第 4 列，0-based index=3）的渲染规则**
   - 文本由 `ITestConditionComposer.ComposeForItemAsync` 生成：形态为 `[测点组]:` + 换行 + 条件文本，
     **段与段之间空一行**（`\r\n\r\n`，末尾不留）；**无参数的测点组整段不输出**，全部无参数时整格留白。
-  - Adapter 侧只做拆行渲染：`SetCellText`（L143-194）按 `\r\n` / `\n` / `\v` 拆分，
+  - Adapter 侧只做拆行渲染：`SetCellText`（L143-194）先经 `TextReplaceHelper.NormalizeLineBreaks`
+    把 `[/n]` 归一化为 `\r\n`（与 datasheet 侧同一套约定，两边必须同步），再按 `\r\n` / `\n` / `\v` 拆分，
     每行 1 个 Run + 1 个仅含 `<w:br/>` 的 Break Run，**全部写入单元格第一个段落**；字体 Arial 9pt（`FontSize Val="18"`，半磅制）。
-  - 因此「空行」完全依赖输入文本里的连续换行，Adapter 不做任何排版补偿。
+  - 因此「空行」完全依赖输入文本里的连续换行（或 `[/n]` 标记），Adapter 不做任何排版补偿。
     **想调整段落间距应改 Composer 的输出格式，不要在 Adapter 里加空 Run。**
+
+#### 洗后尺寸附表（DIM_001）
+
+仅当调用方传入 `appendix != null` 时执行，逻辑在 `FillDimensionalStabilityAppendix`：
+
+| 项 | 规定 |
+|---|---|
+| 触发 | 上方应用层 `DimensionalStabilityAppendixResolver` 判定为 DIM_001 并算出书签时 |
+| 定位 | **按区块首尾书签**：`Annex_fabric_start` / `Annex_fabric_end`、`Annex_garment_start` / `Annex_garment_end`（`OrdinalIgnoreCase` 比较）。书签所在段落即区块的起点/终点；若书签被误放进表格单元格，会上溯到 Body 直属元素（该 `Table`） |
+| **删除单元** | **整个区块**，由两个标记书签的索引界定（`start` 段落 ~ `end` 段落，含两端）。两个区间天然不相交 |
+| 顺序 | **先删掉不用的区块，再清保留区块的两个标记空段落，最后调 `BookmarkReplacer.Replace`** |
+| 缺失 | 4 个标记书签任一缺失 / `end` 在 `start` 之前 / 两区块区间重叠 → **均抛 `InvalidOperationException`**，错误信息里带实际索引值 |
+| 时机 | 在 `doc.Save()` 之前 |
+| **非 DIM_001** | `appendix == null` 时**两个区块都删除**（模板共用于所有检测项，这两块只服务 DIM_001）；区间各自由书签界定、互不相交；删除后走尾部空白清理，不填任何书签 |
+
+> **删除单元为何是「区块」而不是「表」**：模板中每个洗后尺寸区块由**多个独立 `Table`** 组成
+> （Test Report Number、标题、数据表），两区块并不在同一个 Table 里。只删掉标题表会让同区块的数据表与
+> Remark 段落残留，最终表现为「不用的那个区块仍出现在纸面上」。
+
+> **为什么改成书签驱动**：原先靠「表格第 3 行含 `Washing-Fabric` / `Washing-Garment`」定位、
+> 并删到 Body 末尾，会因模板空行数量变化、区块顺序调整、末尾追加内容而误删；
+> 且「删两块」场景下两次删除区间都延伸到末尾而重叠，第二次遍历到已摘除的元素时抛
+> `The parent of this element is null.`。改由 `Annex_*_start` / `_end` 四个书签界定边界后，
+> 上述两个问题一并消失，也不再依赖「区块相邻且位于 Body 末尾」这一结构前提。
+
+#### 书签命名（与 datasheet 侧刻意不同）
+
+| 数据 | Fabric 区块 | Garment 区块 |
+|---|---|---|
+| 测点 | `Sample_data_fabric_{n}` | `Sample_data_garment_{n}` |
+| 洗涤次数 | `After_wash_data_fabric_{n}` | `After_wash_data_garment_{n}` |
+
+编号从 1 起，容量上限 Fabric **6** / Garment **2**（超出抛异常，不截断）。
+
+> **为什么带区块前缀**：模板中两个区块并存，若共用 `Sample_data_n`，`BookmarkReplacer` 会把两处同名书签
+> 填成同一份值——历史上正是这个原因导致「两张表都在且值一模一样」。
+> datasheet 侧（`BuildBookmarkMap`）仍用无前缀的 `Sample_data_n`，因为一份 datasheet 模板只有一套数据区。
+> **两边刻意不同，不要“统一”。**
+
+> **先删后填的理由已变化**：书签区分后，删除与否不再影响填值正确性（两套书签互不干扰）；
+> 但删除仍然是必需的——不用的区块不该出现在纸面上。顺序保持「先删后填」，使 `Replace` 只处理保留区块。
+
+> **非 DIM_001 时同样要删**：`appendix == null` 表示本次检测项不是 DIM_001，Adapter 据此按书签
+> 删除两块附表 —— `RemoveRange(children, garmentStart, garmentEnd)` 与
+> `RemoveRange(children, fabricStart, fabricEnd)`，两次区间各自由自己的书签界定，互不相交。
+> 早期曾用「删到 Body 末尾 ×2」导致区间重叠、抛 `The parent of this element is null.` 而回退；
+> 改为书签驱动后该问题从根上消失。三处校验（缺失 / 顺序 / 重叠）在 null 分支之前执行，
+> 模板书签放错时仍会阻断而不是误删。
+
+#### 空白页清理
+
+删除区块后可能出现空白页，由两个辅助方法分别处理（都在 `BookmarkReplacer.Replace` 之前执行）：
+
+| 方法 | 处理的问题 |
+|---|---|
+| `TrimTrailingBlank(Body)` | 被删区间之后仍剩空段落。从 Body 末尾向前清，**跳过 `SectionProperties`**，遇有实际内容的元素即停 |
+| `IsBlankParagraph(Paragraph)` | 判定标准：无 `InnerText`、**不携带段落级 `sectPr`**，且不含 `Drawing`（图片/图表）与 `FieldCode`（域代码），避免误删实质内容 |
+| `RemoveTrailingPageBreak(Body)` | 分页符藏在**保留区块最后一段内部**——它不会被区块删除带走，是空白页最常见的成因。只移除 `<w:br type="page"/>`，不动文字与其它格式 |
+
+> 两个清理都**只作用于文档末尾**，不影响保留区块的文字与排版。
+
+> **段落级 `sectPr` 绝不能随空段落删掉**：Word 的每一节都把页面设置（`pgSz` 的横/纵向与尺寸、
+> `pgMar`、页眉页脚引用）挂在「该节最后一个段落」的 `pPr/sectPr` 上，只有最后一节挂在 Body 末尾。
+> 这类段落没有任何文字，若被当成空白段落清理，整节页面设置就会丢失——实测表现为
+> 「checklist 删除附表后第一页由横版变纵向」（模板 3 个 `sectPr` → 产出只剩 1 个纵向）。
+> 因此 `IsBlankParagraph` 必须排除 `paragraph.ParagraphProperties?.SectionProperties != null`。
+
+> **空的分节符段落会各自占一页空白**：模板有 3 节（主表横版 / Fabric 纵向 / Garment 由 Body 级 `sectPr` 描述）。
+> 删除某节的内容后，它的分节符段落仍在，形成一个「没有内容的节」，各占一页空白——实测两块都删时残留 2 页、
+> 只删一块时残留 1 页。又不能直接删这些段落（删段落 = 删分节符，前后节合并，主表会继承纵向设置），
+> 因此删除后必须按场景**重建节结构**：
+> · 两块都删 → 主表节 `sectPr` 搬到 Body，剥离两个分节符段落的 `sectPr`；
+> · 删 Garment → Fabric 节成为最后一节，其 `sectPr` 搬到 Body，剥离原段落；
+> · 删 Fabric → `P_gs1` 是主表与 Garment 之间唯一的分节符，保留段落、把 `sectPr` 换回横版副本。
+> 三个辅助方法：`FindSectPrParagraphBefore` / `ReplaceBodySectPr` / `ReplaceSectPrOf`。
+
+> **必须跳过 Body 级 `SectionProperties`**：它是页面设置（纸张 / 页边距 / 页眉页脚引用），
+> 删掉会让 Word 打开报错或排版全丢。实现里在循环中 `if (children[i] is SectionProperties) continue;`。
+
+> **结构前提已由书签消除**：改为 `Annex_*_start` / `_end` 定界后，不再要求两个区块相邻、
+> 也不要求被删区块位于 Body 末尾——即便将来在末尾追加签名区 / 页脚说明，删区块也只影响区间内部。
+> 仍成立的前提只剩一条：模板必须保留这 4 个标记书签（缺失会抛异常阻断）。
+
+> 主表定位不受影响：`LocateMainTable` 优先用 `CheckListTable` 书签，其次需要同时包含 `Index` 与
+> `Test Item` 两个关键字，洗后尺寸区块两者都不满足，因此不会被误判为主表。
 
 ---
 
@@ -673,3 +763,12 @@ $$\text{新块第 } k \text{ 块第 } c \text{ 列编号} = A + (k-1)\cdot\text{
 |---|---|
 | `bc627f0` | 文件由 `README.md` 更名为 `AGENTS.md`：避免与项目根 README 混淆，且复数形式可被主流 AI 编码工具自动发现并挂载为目录上下文。内容未变更。 |
 | `ffa16de` | §3.2 补「Test Param 列的渲染规则」：该列文本由 `ComposeForItemAsync` 生成（段间空行、无参数段整段跳过），Adapter 只做拆行渲染、不做排版补偿；并记录「调段落间距应改 Composer，不要在 Adapter 加空 Run」这条边界。 |
+| `9ca5e4d` | 新增 `[/n]` 换行标记支持：§3.1 补「书签值中的 `[/n]` 转 `<w:br/>`，单 Run 内 `Text`/`Break` 交替」；§3.2 补「`SetCellText` 先经 `NormalizeLineBreaks` 归一化再拆行」。两处必须同步——`ComposeText` 的产物被 datasheet 与 checklist 共用，只改一处会让同一段文本在一份 docx 里换行、在另一份里显示字面 `[/n]`。 |
+| `9ca5e4d` | §3.1 注明书签替换已外移到 `BookmarkReplacer`（`DataSheetFillingEngine` 改为委托调用）；§3.2 新增「洗后尺寸附表（DIM_001）」小节，并补两个入口方法的 `appendix` 可选参数与 `FillDimensionalStabilityAppendix`；`CheckListAdapter` 新增 `ILogger<CheckListAdapter>` 依赖。 |
+| `9ca5e4d` | **修复附表删除不彻底**（实测两张附表同时出现的缺陷）：`FillDimensionalStabilityAppendix` 的删除单元由「单个 `Table`」扩大为「**整个区块**」——按 `Body.ChildElements` 序列定位，从被删区块的标题表起删到另一个区块的标题表之前（被删区块在后则到 Body 末尾），并**跳过 Body 级 `SectionProperties`**（否则页面设置被删、文档损坏）。同时把「找不到应删除的区块」由 `LogWarning` 继续改为**抛异常阻断**——原写法会让 `BookmarkReplacer` 照常执行，把两处同名书签填成同一份值。§3.2 小节同步重写。 |
+| `9ca5e4d` | **书签按区块区分**：`Sample_data_{n}` → `Sample_data_fabric_{n}` / `Sample_data_garment_{n}`，`After_wash_data_{n}` → 对应 `_fabric_` / `_garment_` 前缀（由 `DimensionalStabilityAppendixResolver` 按 State 选择）。此举从根本上消除两区块共用书签的隐性冲突；datasheet 侧 `BuildBookmarkMap` 保持无前缀，两边刻意不同。同次新增 **空白页清理**：`TrimTrailingBlank`（清尾部空段落，跳过 `SectionProperties`）+ `RemoveTrailingPageBreak`（移除保留区块末段内的分页符）。§3.2 新增「书签命名」「空白页清理」两节。 |
+| `9ca5e4d` | **非 DIM_001 时删除两块附表**：原 `if (appendix != null)` 让非缩率项目的 checklist 残留两块空表。现改为无条件调用 `FillDimensionalStabilityAppendix`，方法内 `appendix == null` 分支删除 Fabric 与 Garment 两个区块（先删靠后的 Garment）并走同样尾部清理，不填书签。marker 常量上提到 `AppendixBookmarkResult.FabricMarker` / `GarmentMarker`；抽出可复用的 `RemoveBlock(children, startTable, boundaryTable)` 取代两处内联循环。§3.2 新增「非 DIM_001」行与说明。 |
+| `054c2f0` | **附表定位改为区块书签驱动**：`Annex_fabric_start` / `Annex_fabric_end` / `Annex_garment_start` / `Annex_garment_end` 四个书签界定区块边界（`AppendixBookmarkResult` 新增 4 个常量）。`CheckListAdapter` 新增 `IndexOfBookmarkNode`（书签 → Body 直属子元素索引，含上溯）、`RemoveRange`（按索引删区间）、`RemoveMarkerParagraphs`（删保留区块的两个标记空段落，三重保护：跳过 `sectPr` / `Parent==null` / 非空段落）；`FindByMarker` 与 `RemoveBlock` 退役。新增三处校验：书签缺失、`end` 在 `start` 之前、两区间重叠，均抛异常并带实际索引。§3.2 表格与「结构前提」同步改写。 |
+| `054c2f0` | **非 DIM_001 恢复删两块（书签区间版）**：`FillCheckList` 去掉 `if (appendix != null)` 守卫改为无条件调用，`FillDimensionalStabilityAppendix` 签名改回 `AppendixBookmarkResult?`，方法内新增 `appendix == null` 分支——`RemoveRange(children, garmentStart, garmentEnd)` + `RemoveRange(children, fabricStart, fabricEnd)`，两个区间各自由书签界定、互不相交，不会再出现「遍历到已摘除元素」的异常。三处校验（书签缺失 / 顺序 / 重叠）保持在 null 分支之前，模板放错时仍阻断。§3.2「非 DIM_001」行与说明同步改写。 |
+| `054c2f0` | **修复「删附表后文档由横版变纵向」**：`IsBlankParagraph` 新增 `paragraph.ParagraphProperties?.SectionProperties != null → return false`，把「携带段落级 `sectPr` 的空段落」（分节符段落）排除在空白段落之外。原先 `TrimTrailingBlank` 会把这类空段落逐个删掉，连带丢掉该节页面设置，实测产出从 3 个 `sectPr` 降为 1 个纵向。§3.2 空白页清理新增说明。 |
+| `054c2f0` | **修复「删附表后残留空白页」**：上一改动保留了分节符段落，代价是它们各自形成「空节」各占一页（两块都删残 2 页、只删一块残 1 页）。现新增 `FindSectPrParagraphBefore`（向前找分节符段落）、`ReplaceBodySectPr`（用副本替换 Body 级 `sectPr`）、`ReplaceSectPrOf`（只替换段落下的 `sectPr`，保留分节符），删除后按三条路径重建节结构：都删→Body 用横版副本并剥离两段落；删 Garment→Fabric 节设置搬到 Body；删 Fabric→`P_gs1` 的 `sectPr` 换回横版副本。§3.2 同步补充说明。 |

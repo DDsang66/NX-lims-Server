@@ -70,7 +70,7 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.Service.DocxMerger
 
                     SectionMerger.Append(
                         targetDoc,
-                        section.FilePath,
+                        section,
                         options,
                         _logger);
                 }

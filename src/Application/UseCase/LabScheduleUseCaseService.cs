@@ -237,23 +237,41 @@ namespace NX_lims_Softlines_Command_System.src.Application.UseCase
         }
 
         /// <summary>
-        /// 合并选中的items的DataSheet，并返回下载链接
+        /// 合并选中的 DataSheet，并返回下载链接。
         /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
+        /// <param name="dto">
+        /// 合并入参。<c>SelectedDataSheets</c> 的每一项会映射为一个 <c>DocxMergeSection</c>，
+        /// 其中 <c>CopyHeaderFooter</c> 原样透传给合并层（null 时回落全局设置）。
+        /// </param>
+        /// <param name="ct">取消令牌。</param>
+        /// <returns>包含输出文件名与下载地址的结果。</returns>
         public async Task<Result<DocxUrlResponseDto>> HandleDataSheetMerge(MergeLabScheduleDto dto,CancellationToken ct) 
         {
             var fileName = $"{dto.ReportNumber}_{dto.TestGroup}_GeneralResult_{DateTime.Now:yyyyMMddHHmmss}.docx";
 
-            var sections = dto.SelectedDataSheetUrls
-                .Select(url => new DocxMergeSection{FilePath = Path.Combine(_env.WebRootPath, url) }).ToList();
+            var sections = dto.SelectedDataSheets
+                .Select(s => new DocxMergeSection
+                {
+                    FilePath = Path.Combine(_env.WebRootPath, s.Url),
+                    // per-section 覆盖：null 时回落全局设置。
+                    // true = 继承前一节（共用页眉页脚 + 同页继续）；false = 各自带页眉 + 另起一页。
+                    InheritPreviousSection = s.InheritPreviousSection
+                }).ToList();
 
             await  _docxMergeService.MergeAsync(
                 Path.Combine(_env.WebRootPath, "DocxModel", "Development", "DataSheet_Cover.docx"),
                 sections, 
                 Path.Combine(_env.WebRootPath, "DocxModel", "SaveDocx", "DataSheet", dto.ReportNumber, fileName),
-                new DocxMergeOptions(),
-                ct);
+                new DocxMergeOptions
+                {
+                    // 业务默认：不继承前一节 —— 每份 DataSheet 保留自己的页眉页脚并另起一页。
+                    // 前端对某份显式传 inheritPreviousSection = true 时才走「继承 + 同页继续」。
+                    InheritPreviousSection = false,
+
+                    // 继承模式下本份文档的表格会紧跟在上一份后面，自带的报告号表头重复，去掉前 3 行。
+                    // 非继承模式下本项不生效（各份独立成页，表头必须保留）。
+                    TrimLeadingTableRows = 3
+                },ct);
 
             var urlResponse = new DocxUrlResponseDto
             {

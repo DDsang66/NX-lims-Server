@@ -1,8 +1,8 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 
 namespace NX_lims_Softlines_Command_System.src.Infrastructure.Data.Persistence;
 
-/// <summary>MMT 修正系数配置（对应 dbo.mmt_calibration_config，单行）。</summary>
 public partial class MmtCalibrationConfig
 {
     public Guid Id { get; set; }

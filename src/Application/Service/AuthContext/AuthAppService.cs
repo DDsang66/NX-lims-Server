@@ -6,6 +6,7 @@ using NX_lims_Softlines_Command_System.src.Domain.Aggregeates.UserContext;
 using NX_lims_Softlines_Command_System.src.Domain.Aggregeates.UserContext.ValueObj;
 using NX_lims_Softlines_Command_System.src.Domain.Contract.Repository;
 using NX_lims_Softlines_Command_System.src.Domain.Share.DependencyInject;
+using NX_lims_Softlines_Command_System.src.Domain.Share.Interface;
 
 namespace NX_lims_Softlines_Command_System.src.Application.Service.AuthContext
 {
@@ -13,6 +14,7 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.AuthContext
     /// 认证用例编排服务。
     /// 只做流程编排与错误码翻译，业务规则（密码强度、哈希、角色）全部委托给领域与端口实现；
     /// 密码明文仅在方法栈内短暂存在，禁止写入日志、异常消息或返回体（管理员临时密码除外，仅一次）。
+    /// 写入由 <see cref="IUnitOfWork"/> 统一提交：仓储只负责修改状态，不自行保存。
     /// </summary>
     public sealed class AuthAppService : IScopedDependency
     {
@@ -22,6 +24,7 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.AuthContext
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher _passwordHasher;
         private readonly ITokenService _tokenService;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<AuthAppService> _logger;
 
         /// <summary>
@@ -30,16 +33,19 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.AuthContext
         /// <param name="userRepository">用户持久化端口。</param>
         /// <param name="passwordHasher">密码哈希端口。</param>
         /// <param name="tokenService">令牌签发端口。</param>
+        /// <param name="unitOfWork">工作单元，写入由应用层统一提交，仓储只负责修改状态。</param>
         /// <param name="logger">日志器，禁止记录任何密码明文。</param>
         public AuthAppService(
             IUserRepository userRepository,
             IPasswordHasher passwordHasher,
             ITokenService tokenService,
+            IUnitOfWork unitOfWork,
             ILogger<AuthAppService> logger)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
             _tokenService = tokenService;
+            _unitOfWork = unitOfWork;
             _logger = logger;
         }
 
@@ -81,7 +87,8 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.AuthContext
 
             if (!user.VerifyPassword(req.Password, _passwordHasher))
             {
-                // 失败计数由数据库原子自增，避免并发下的读改写丢失
+                // 失败计数由数据库原子自增（ExecuteUpdateAsync 已立即落库），不走工作单元；
+                // 本分支随后会抛出异常，因此无需也不应该再调 SaveChangesAsync
                 var failCount = await _userRepository.RegisterLoginFailureAsync(
                     user.Id,
                     UserLoginPolicy.LockThreshold,
@@ -97,6 +104,8 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.AuthContext
             }
 
             await _userRepository.ResetLoginFailureAsync(user.Id, lastLoginIp, ct);
+            // 登录成功的状态变更（失败计数归零、登录时间与 IP）由工作单元统一提交
+            await _unitOfWork.SaveChangesAsync(ct);
             user.MarkLoginSucceeded(lastLoginIp);
 
             return BuildLoginResponse(user);
@@ -185,6 +194,8 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.AuthContext
                 req.NickName);
 
             await _userRepository.AddAsync(user, ct);
+            // 仓储只负责把聚合状态映射为 PO，提交由应用层统一完成
+            await _unitOfWork.SaveChangesAsync(ct);
 
             // 只记录账号标识，绝不记录密码与哈希
             _logger.LogInformation("新账号注册成功：{UserName}（userId={UserId}）", user.UserName, ToPublicId(user));
@@ -213,6 +224,7 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.AuthContext
 
             var tempPassword = GenerateTemporaryPassword();
             await _userRepository.UpdatePasswordAsync(user.Id, _passwordHasher.Hash(tempPassword), ct);
+            await _unitOfWork.SaveChangesAsync(ct);
 
             // 审计日志只记录操作对象，临时密码明文绝不入库、绝不写日志
             _logger.LogInformation("管理员重置了用户 {UserName}（userId={UserId}）的密码", user.UserName, ToPublicId(user));
@@ -266,6 +278,7 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.AuthContext
 
             user.ChangePasswordHash(_passwordHasher.Hash(req.NewPassword));
             await _userRepository.UpdatePasswordAsync(user.Id, user.PassWord, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
 
             _logger.LogInformation("用户 {UserName} 修改了自己的密码", user.UserName);
         }

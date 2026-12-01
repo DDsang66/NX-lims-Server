@@ -32,4 +32,7 @@ public partial class MmtSpecimen
     public double Ommc { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>所属测试（外键 TestId → dbo.mmt_test.id）。</summary>
+    public virtual MmtTest MmtTest { get; set; } = null!;
 }

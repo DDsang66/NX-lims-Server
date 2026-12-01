@@ -11,6 +11,7 @@ using NX_lims_Softlines_Command_System.src.Domain.Aggregeates.ParamEngineContext
 using NX_lims_Softlines_Command_System.src.Domain.Aggregeates.ParamEngineContext.ConditionPoolContext.Enums;
 using NX_lims_Softlines_Command_System.src.Domain.Aggregeates.ParamEngineContext.ConditionPoolContext.ValueObj;
 using NX_lims_Softlines_Command_System.src.Domain.Contract.Repository;
+using NX_lims_Softlines_Command_System.src.Domain.Contract.Util;
 using NX_lims_Softlines_Command_System.src.Domain.Contract.Repository.ParamEngineContext;
 using NX_lims_Softlines_Command_System.src.Domain.Contract.Service.Engine;
 using NX_lims_Softlines_Command_System.src.Domain.Share;
@@ -39,6 +40,9 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.CheckListCont
         /// <summary>日志。用于记录带结构化字段的合成失败原因，便后后续审计模块接入。</summary>
         private readonly ILogger<CheckListAppService> _logger;
 
+        /// <summary>洗后尺寸附表（DIM_001）解析器。</summary>
+        private readonly IDimensionalStabilityAppendixResolver _appendixResolver;
+
         public CheckListAppService(
             IUnitOfWork unitOfWork, 
             ICheckListRepository checkListRepository,
@@ -47,6 +51,7 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.CheckListCont
             IConditionPoolRepository conditionPoolRepository,
             IParamGenerationUseCaseService paramGenerationUseCaseService,
             ICheckListTestParamResolver testParamResolver,
+            IDimensionalStabilityAppendixResolver appendixResolver,
             ILogger<CheckListAppService> logger)
         {
             _unitOfWork = unitOfWork;
@@ -56,6 +61,7 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.CheckListCont
             _conditionPoolRepository = conditionPoolRepository;
             _paramGenerationUseCaseService = paramGenerationUseCaseService;
             _testParamResolver = testParamResolver;
+            _appendixResolver = appendixResolver;
             _logger = logger;
         }
 
@@ -195,8 +201,32 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.CheckListCont
                     throw;
                 }
 
+                // 洗后尺寸附表（DIM_001）：在 Adapter 写入前算好书签映射。
+                // 必须放在 testParam 合成之后 —— 洗涤次数依赖已算好的参数。
+                AppendixBookmarkResult? appendix = null;
+
+                var dimItem = checklist.Items.FirstOrDefault(i =>
+                    string.Equals(i.TestItemId?.Value, IDimensionalStabilityAppendixResolver.TargetTestItemId,
+                        StringComparison.OrdinalIgnoreCase));
+
+                if (dimItem != null)
+                {
+                    var pools = await _conditionPoolRepository.GetByCheckListIdAsync(
+                        new CheckListId(dto.CheckListId), ct);
+
+                    // State 属清单级条件，同一清单的多个池应当一致；
+                    // 优先取测点覆盖该检测项的池，找不到再退回首个池
+                    var pool = pools.FirstOrDefault(p =>
+                                   p.TestPoints != null && dimItem.Samples.All(tp => p.TestPoints.Contains(tp)))
+                               ?? pools.FirstOrDefault()
+                               ?? throw new InvalidOperationException(
+                                   $"DIM_001 找不到对应的条件池（CheckListId={dto.CheckListId}）");
+
+                    appendix = _appendixResolver.Resolve(dimItem, pool);
+                }
+
                 //调用ChecklistAdapter
-                await _checkListAdapter.FillCheckListAsync(targetDocxPath, dto, barcodeBitmap);
+                await _checkListAdapter.FillCheckListAsync(targetDocxPath, dto, barcodeBitmap, appendix);
 
                 //生成成功后改变checklist状态为InProgress，保存至数据库
                 checklist.ChangeInProcess();

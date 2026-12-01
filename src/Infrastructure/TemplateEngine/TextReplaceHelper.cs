@@ -27,6 +27,29 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine
         private static readonly string[] ValueFieldNames = { "Value" };
 
         /// <summary>
+        /// 模板文本中的换行标记。
+        /// 用显式标记而不是 \n：模板是人工编辑的纯文本，内容里本来就可能出现反斜杠 n 或真实换行，
+        /// 用不可歧义的符号才能区分「想换行」与「只是内容」。
+        /// </summary>
+        /// <remarks>
+        /// 两个渲染出口都认这个标记：
+        /// · 书签替换 —— <c>DataSheetFillingEngine.ReplaceBookmarkContent</c>，转成 &lt;w:br/&gt;；
+        /// · 单元格填充 —— <c>CheckListAdapter.SetCellText</c>，先经 <see cref="NormalizeLineBreaks"/> 归一化再拆行。
+        /// 只改一处会导致同一段文本在两种 docx 里表现不同（一个换行、一个显示字面标记）。
+        /// </remarks>
+        public const string LineBreakMarker = "[/n]";
+
+        /// <summary>
+        /// 把换行标记归一化为 CRLF，供按行处理的调用方（如 <c>CheckListAdapter.SetCellText</c>）复用。
+        /// </summary>
+        /// <param name="text">原始文本，可为 null。</param>
+        /// <returns>标记已替换为 CRLF 的文本；入参为 null 或空时返回空串。</returns>
+        public static string NormalizeLineBreaks(string? text)
+            => string.IsNullOrEmpty(text)
+                ? string.Empty
+                : text.Replace(LineBreakMarker, "\r\n", StringComparison.Ordinal);
+
+        /// <summary>
         /// 用 JSON 字符串填充模板
         /// </summary>
         public static string FillTemplate(string template, string json)
