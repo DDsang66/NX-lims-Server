@@ -34,5 +34,15 @@ namespace NX_lims_Softlines_Command_System.Interfaces.Controllers
             var Results = await _service.CompostionSearch();
             return Ok(new { Data = Results, success = true, message = "Loading Successed." });
         }
+
+        /// <summary>
+        /// 买家页（Primark / OVS）的 Fiber Content 下拉 —— 与上面分开，读另一张表。
+        /// </summary>
+        [HttpGet("buyercompositionsearch")]
+        public async Task<IActionResult> BuyerCompositionSearch()
+        {
+            var Results = await _service.BuyerCompositionSearch();
+            return Ok(new { Data = Results, success = true, message = "Loading Successed." });
+        }
     }
 }

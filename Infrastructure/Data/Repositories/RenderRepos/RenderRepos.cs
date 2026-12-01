@@ -38,19 +38,6 @@ namespace NX_lims_Softlines_Command_System.Infrastructure.Data.Repositories.Rend
             return groupedsampleDescList;
         }
 
-        ///// <summary>
-        ///// 获取纤维成分列表（从 fiber_database 表）
-        ///// </summary>
-        //public async Task<object> CompostionSearchAsync()
-        //{
-        //    var list = await _db.FiberDatabases
-        //        .Where(x => x.IsActive)
-        //        .OrderBy(x => x.FiberNameEn)
-        //        .Select(x => x.FiberNameEn)
-        //        .ToListAsync();
-        //    return list;
-        //}
-
         /// <summary>
         /// 获取纤维成分列表（从 fiber_database 表）
         /// </summary>
@@ -59,6 +46,22 @@ namespace NX_lims_Softlines_Command_System.Infrastructure.Data.Repositories.Rend
             var list = await _db.FiberDatabases
                 .Where(x => x.IsActive == null || x.IsActive == true)
                 .Select(x => x.FiberNameEn)
+                .ToListAsync();
+            return list;
+        }
+
+        /// <summary>
+        /// 买家页（Primark / OVS）的 Fiber Content 下拉 —— 读 <c>composition_new</c>。
+        /// 排序/去重/剔脏名与 <c>FiberDatabaseRepository.GetAllNamesAsync</c> 对齐。
+        /// </summary>
+        public async Task<object> BuyerCompositionSearchAsync()
+        {
+            var list = await _db.CompositionNews
+                .AsNoTracking()
+                .OrderBy(x => x.CompositionNameEn)
+                .Select(x => x.CompositionNameEn)
+                .Where(n => n != null && n != "string")
+                .Distinct()
                 .ToListAsync();
             return list;
         }

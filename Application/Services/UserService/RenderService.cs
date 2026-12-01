@@ -22,5 +22,11 @@ namespace NX_lims_Softlines_Command_System.Application.Services.UserService
             var result = await _renderRepo.CompostionSearchAsync();
             return result;
         }
+
+        public async Task<object?> BuyerCompositionSearch()
+        {
+            var result = await _renderRepo.BuyerCompositionSearchAsync();
+            return result;
+        }
     }
 }
