@@ -33,8 +33,9 @@ public class MmtReportService : IMmtReportService, IScopedDependency
     private const string ReportMode = "mmt";
 
     /// <summary>五段式报告号, 与前端的 REPORT_NO_PATTERN 一致。</summary>
+    // 末段可编辑（默认 .01），但必须是两位数字
     private static readonly Regex ReportNumberPattern =
-        new(@"^87\.(405|441)\.\d{2}\.\d+\.01$", RegexOptions.Compiled);
+        new(@"^87\.(405|441)\.\d{2}\.\d+\.\d{2}$", RegexOptions.Compiled);
 
     private readonly IMmtTestAppService _testService;
     private readonly IMmtDocxEngine _engine;
