@@ -15,7 +15,8 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
     /// <summary>
     /// AATCC 201 干燥速率 docx 填充引擎 — 按坐标填格 PHY_AATCC201_DryingRate.docx。
     /// 模板结构（用户提供, 勿改）:
-    ///   表0 摘要: R0 Test Report Number | 值; R11 空(col0) | Average drying rate (mL/h):(col1-2);
+    ///   表0 摘要: R0 Test Report Number | 值; R11 空(col0) | 标签格(col1-2):
+    ///     "Average drying rate (mL/h):" + "Average drying time (min):"(2026-12-03 起两段, 值追加在各自标签后);
     ///   表1/2/3 结果表: R0 表头(Sample/Start/End/Rate/Average), R1=#1, R2=#2, R3=#3;
     ///   表1 Average 数据列 = #1~#3 纵向合并单格(vMerge restart@R1, continue@R2/R3) → 引擎把两工位
     ///   最终均值一次写进 restart 格; 旧"分割"模板(每行独立格)仍兼容 = 逐行写运行平均
@@ -38,7 +39,7 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
         /// <summary>
         /// 填充 AATCC 201 干燥速率报告(单样品) — 流程地图:
         ///   1. 打开文件, 定位摘要表 + 第一张结果表并做结构校验(结构不符 → 抛异常, 不静默空白);
-        ///   2. 表0 摘要: R0 报告号(col1, 加粗 14pt); R11 标签行保持模板原样(不再追加均值);
+        ///   2. 表0 摘要: R0 报告号(col1, 加粗 14pt); R11 两行标签后追加均值(速率 mL/h、干燥时间 min);
         ///   3. 表1 结果: R0 Sample 表头格第二行写样品名; 按顺序填 #1/#2 (Start/End/Rate);
         ///      Average 合并格(restart@R1) = 参与工位最终均值, 只写一次; 未参与工位整行留空;
         ///   4. 样品数据表 → 追加到文末, 紧跟其后的才是曲线 PNG(顺序: 表 → 图);
@@ -61,6 +62,9 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
                 SampleName = model.SampleName,
                 Stations = model.Stations
             });
+
+            // 摘要 R11: 参与测试行的平均干燥速率 + 平均干燥时间(分钟)
+            FillSummaryAverages(summary, model.Stations);
 
             // 数据表 → 曲线图: 两者都排到文末, 先调的先排 → 文档里是"表在前、图在后"
             AppendDataTablesAtEnd(doc, new[]
@@ -100,7 +104,47 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
                     block.Stations.ElementAtOrDefault(i), ref runningCount, ref runningRate, avgMergeRow >= 0);
             if (avgMergeRow >= 0 && runningCount > 0)
                 SetCellText(Row(result, avgMergeRow), Aatcc201Layout.ColumnAverage, (runningRate / runningCount).ToString("F3"));
-            // 摘要 R11 "Average drying rate (mL/h):" 行不再填值(均值只出现在结果表合并格)
+        }
+
+        /// <summary>
+        /// 摘要 R11 两行均值(报告级, 非逐样品): 参与测试行的速率均值(mL/h, F3)与干燥时间均值(分钟, F1)。
+        /// 干燥时间 = End time − Start time(采样点≈秒)÷60; 与结果表/数据表用同一份区间。
+        /// 值追加在各自标签段落的文字后面(不重建单元格, 保留段落/run 格式)。
+        /// 旧模板只有速率一行(无时间行) → 时间行找不到就跳过, 不报错。
+        /// </summary>
+        private void FillSummaryAverages(Table? summary, IEnumerable<Aatcc201StationRowModel> stations)
+        {
+            var participated = stations?.Where(s => s.Participated).ToList() ?? new List<Aatcc201StationRowModel>();
+            if (participated.Count == 0) return;
+
+            var cell = Row(summary, Aatcc201Layout.SummaryRowAverage)?
+                .Elements<TableCell>().ElementAtOrDefault(Aatcc201Layout.AverageLabelColumn);
+            if (cell == null) return;
+
+            double avgRateMl = participated.Average(s => s.RateMgPerHour) / 1000.0;
+            double avgMinutes = participated
+                .Average(s => Math.Max(0, s.EndPoint - s.StartPoint)) / 60.0;
+
+            AppendValueToLabelParagraph(cell, "Average drying rate (mL/h):",
+                avgRateMl.ToString("F3", CultureInfo.InvariantCulture));
+            AppendValueToLabelParagraph(cell, "Average drying time (min):",
+                avgMinutes.ToString("F1", CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>
+        /// 在格内找到文字含 label 的段落, 在其末尾追加 " 值"(标签已以空格结尾则只追值);
+        /// 新 run 的格式克隆该段最后一个 run。找不到该段 → 什么都不做(兼容旧模板)。
+        /// </summary>
+        private static void AppendValueToLabelParagraph(TableCell cell, string label, string value)
+        {
+            var para = cell.Elements<Paragraph>().FirstOrDefault(p => p.InnerText.Contains(label));
+            if (para == null) return;
+
+            string prefix = para.InnerText.EndsWith(" ", StringComparison.Ordinal) ? string.Empty : " ";
+            var refRun = para.Descendants<Run>().LastOrDefault();
+            var rp = refRun?.RunProperties?.CloneNode(true) as RunProperties;
+            para.Append(new Run(rp ?? new RunProperties(),
+                new Text(prefix + value) { Space = SpaceProcessingModeValues.Preserve }));
         }
 
         /// <summary>
@@ -145,6 +189,9 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
                 FillSampleTable(target, model.Samples[i]);
                 prev = target;
             }
+
+            // 摘要 R11: 全报告参与测试行的平均速率/平均干燥时间(合并报告取所有样品所有行)
+            FillSummaryAverages(summary, model.Samples.SelectMany(s => s.Stations));
 
             // 数据表: 每个样品一张, 全部排在曲线图之前(每张表外挂一段样品名便于区分)
             AppendDataTablesAtEnd(doc, model.Samples);
@@ -783,7 +830,7 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
             // 表0 (摘要表)
             public const int SummaryRowReportNumber = 0;   // R0 报告号: [Test Report Number(span2)|值]
             public const int ValueColumn = 1;             // R0 值在第 1 列
-            public const int SummaryRowAverage = 11;      // R11 平均干燥速率: [空(col0)|Average drying rate (mL/h):(span2) 后追加值]
+            public const int SummaryRowAverage = 11;      // R11 均值行: [空(col0)|标签格(span2); 速率/干燥时间各一段]
             public const int AverageLabelColumn = 1;      // R11 标签格在第 1 列, 值追加在标签文本之后(不能填 col0 → 跑到标签前)
 
             // 表1 (第一张结果表): R0 表头, R1=#1, R2=#2, R3=#3 —— 3 行都可能被填(允许 1~3 次)
