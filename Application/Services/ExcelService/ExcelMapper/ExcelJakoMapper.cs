@@ -183,16 +183,16 @@
             switch (ItemName)
             {
                 case "CF to Washing":
-                    stringMap = new List<string> { "D7", "F7", "H7", "J7", "L7", "N7", "P7" };
+                    stringMap = new List<string> { "D7", "F7", "H7", "L7", "N7", "P7" };
                     break;
                 case "CF to Rubbing":
-                    stringMap = new List<string> { "D21", "F21", "H21", "J21", "L21", "N21", "P21" };
+                    stringMap = new List<string> { "D21", "F21", "H21", "L21", "N21", "P21" };
                     break;
                 case "CF to Light":
-                    stringMap = new List<string> { "D30", "F30", "H30", "J30", "L30", "N30", "P30" };
+                    stringMap = new List<string> { "C30", "D30", "F30", "H30", "L30", "N30", "P30" };
                     break;
                 case "CF to Light and Perspiration":
-                    stringMap = new List<string> { "D37", "F37", "H37", "J37", "L37", "N37", "P37" };
+                    stringMap = new List<string> { "C37", "D37", "F37", "H37", "L37", "N37", "P37" };
                     break;
                 default: break;
             }
