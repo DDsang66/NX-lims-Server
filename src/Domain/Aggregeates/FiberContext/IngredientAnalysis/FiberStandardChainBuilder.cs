@@ -95,6 +95,14 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.FiberContext.I
         private const string FZ01057_3 = "FZ/T 01057.3-2025";  // 显微镜法（2027-05-01 才实施，提前采用）
         private const string FZ01057_4 = "FZ/T 01057.4-2007";  // 溶解法
 
+        // JIS L 1030（2024 版）—— 方法链按组分数量与拆分/溶解派生 1030-2-x 分部。
+        private const string JIS1030_1 = "JIS L 1030-1:2024";
+        private const string JIS1030_2_1 = "JIS L 1030-2-1:2024";
+        private const string JIS1030_2_2 = "JIS L 1030-2-2:2024";
+        private const string JIS1030_2_3 = "JIS L 1030-2-3:2024";
+        private const string JIS1030_2_5 = "JIS L 1030-2-5:2024";
+        private const string JIS1030_2_6 = "JIS L 1030-2-6:2024";
+
         /// <summary>
         /// 纤维素类父槽存在时追加的显微镜法串。
         /// </summary>
@@ -423,12 +431,14 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.FiberContext.I
         internal static string BuildMethodString(
             string standard, List<string> fibers, IReadOnlyList<FiberSlot> slots,
             bool isSingleComponent = false, StandardMode mode = StandardMode.Current,
-            bool needsGeneralPart = false, IReadOnlyList<FiberSlot>? pairingSlots = null)
+            bool needsGeneralPart = false, IReadOnlyList<FiberSlot>? pairingSlots = null,
+            bool hasSplitting = false, bool hasDissolved = false)
         {
             if (string.IsNullOrWhiteSpace(standard)) return string.Empty;
 
             return BuildSingleStdChain(
-                standard, fibers, slots, isSingleComponent, mode, needsGeneralPart, pairingSlots);
+                standard, fibers, slots, isSingleComponent, mode, needsGeneralPart, pairingSlots,
+                hasSplitting, hasDissolved);
         }
 
         /// <summary>
@@ -442,7 +452,8 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.FiberContext.I
         private static string BuildSingleStdChain(
             string standard, List<string> fibers, IReadOnlyList<FiberSlot> slots,
             bool isSingleComponent, StandardMode mode, bool needsGeneralPart,
-            IReadOnlyList<FiberSlot>? pairingSlots = null)
+            IReadOnlyList<FiberSlot>? pairingSlots = null,
+            bool hasSplitting = false, bool hasDissolved = false)
         {
             if (string.IsNullOrWhiteSpace(standard)) return string.Empty;
 
@@ -452,6 +463,14 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.FiberContext.I
             var isBs = standard.Equals("BS EN ISO 1833", StringComparison.OrdinalIgnoreCase);
             var isGb = standard.StartsWith("FZ/T", StringComparison.OrdinalIgnoreCase)
                     || standard.StartsWith("GB/T", StringComparison.OrdinalIgnoreCase);
+
+            // JIS（2024 版）多组分：按组分数量与拆分/溶解派生 1030-2-x 分部。
+            // 只认 2024 版串；旧串 `JIS L1030-1:2012 JIS L1030-2:2012` 仍走下面的透传。
+            if (standard.StartsWith(JIS1030_1, StringComparison.OrdinalIgnoreCase))
+            {
+                if (isSingleComponent) return standard;
+                return BuildJisChain(standard, fibers, slots, hasSplitting, hasDissolved);
+            }
 
             // 四族共用**同一份**组分对规则（ResolveIsoPart），差别只在渲染表 —— 见 StandardFamily。
             // 不是这四族（且不是 GB）时 family 为 null，后面一律当 GB 侧的 else 处理。
@@ -759,6 +778,43 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.FiberContext.I
             var hasIdentificationStd = standard.StartsWith(FZ01057, StringComparison.OrdinalIgnoreCase);
             if (!hasIdentificationStd && !parts.Contains(Fz01057Part(3, mode)))
                 parts.Add(Fz01057Part(3, mode));
+
+            return string.Join(" ", parts);
+        }
+
+        /// <summary>
+        /// JIS（2024 版）多组分方法链 —— 用户手写规则：
+        /// 链首 <c>JIS L 1030-1:2024</c> + 通则 <c>JIS L 1030-2-1:2024</c>；
+        /// 2 组分：拆分 → <c>-2-2</c>、溶解 → <c>-2-3</c>（两者都有 → 都出）；
+        /// 3 组分：<c>-2-5</c>；4 组分及以上：<c>-2-3</c> + <c>-2-5</c>；
+        /// 含纤维素纤维 / 再生纤维素纤维父槽（镜数）→ 追加 <c>-2-6</c>。
+        /// 组分不足 2 个（异常情况）原样返回标准串。
+        /// </summary>
+        private static string BuildJisChain(string standard, List<string> fibers, IReadOnlyList<FiberSlot> slots,
+            bool hasSplitting, bool hasDissolved)
+        {
+            var count = EffectiveComponentCount(slots);
+            if (count < 2) return standard;
+
+            var parts = new List<string> { JIS1030_1, JIS1030_2_1 };
+
+            if (count == 2)
+            {
+                if (hasSplitting) parts.Add(JIS1030_2_2);
+                if (hasDissolved) parts.Add(JIS1030_2_3);
+            }
+            else if (count == 3)
+            {
+                parts.Add(JIS1030_2_5);
+            }
+            else
+            {
+                parts.Add(JIS1030_2_3);
+                parts.Add(JIS1030_2_5);
+            }
+
+            if (fibers.Any(FiberRowSlot.IsCellulosicParentSlot))
+                parts.Add(JIS1030_2_6);
 
             return string.Join(" ", parts);
         }

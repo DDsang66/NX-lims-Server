@@ -251,9 +251,14 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.FiberContext.I
                     .Count(c => c.DissolutionUnits.Any(u => !string.IsNullOrWhiteSpace(u.FiberName))) >= 2;
             // 定量分部（配对 / 三元分支）只认**溶解段**：拆分列的成分不参与配对
             // （见 GetDissolvedFiberSlots 与 BuildMethodString 的说明）。
+            // JIS 链派生另需要：拆分列 / 溶解列各自有没有成分（2 组分时 -2-2 / -2-3 据此取舍）。
+            var hasSplitting = Components.OfType<SplittingFiberComponent>()
+                .Any(c => !string.IsNullOrWhiteSpace(c.FiberName));
+            var hasDissolved = Components.OfType<DissolvedFiberComponent>()
+                .Any(c => c.DissolutionUnits.Any(u => !string.IsNullOrWhiteSpace(u.FiberName)));
             var methodString = FiberStandardChainBuilder.BuildMethodString(
                 standard, orderedFiberNames, GetOrderedFiberSlots(), Type == AnalysisType.Single, mode,
-                needsGeneralPart, GetDissolvedFiberSlots());
+                needsGeneralPart, GetDissolvedFiberSlots(), hasSplitting, hasDissolved);
             result = result.WithMethods(methodString);
 
             // 3.6.1) 国标中文化 —— **按段**判定，读的是本份的标准（与上面那条同源）。
@@ -1155,9 +1160,10 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.FiberContext.I
                         ElastodieneNaming.AsEntered, PolyamideNaming.AsEntered, ViscoseNaming.AsEntered,
                         RegeneratedNaming.AsEntered);
 
-                // JIS：莫代尔 / 莱赛尔印成「大类名 (具体纤维)」，见 RegeneratedNaming。
+                // JIS：莫代尔 / 莱赛尔印成「大类名 (具体纤维)」，见 RegeneratedNaming；
+                // 亚麻只能用 Flax（2026-12-19 用户裁定）。
                 if (standard?.StartsWith("JIS", StringComparison.OrdinalIgnoreCase) == true)
-                    return new ReportFiberNaming(LinenFlaxNaming.AsEntered, ElastaneNaming.Polyurethane, MetalNaming.AsEntered,
+                    return new ReportFiberNaming(LinenFlaxNaming.Flax, ElastaneNaming.Polyurethane, MetalNaming.AsEntered,
                         MetallizedNaming.AsEntered,
                         ElastodieneNaming.AsEntered, PolyamideNaming.AsEntered, ViscoseNaming.Rayon,
                         RegeneratedNaming.JisParenthetical);
