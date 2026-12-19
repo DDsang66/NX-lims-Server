@@ -1038,14 +1038,14 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.FiberContext.I
         }
 
         /// <summary>
-        /// 橡筋显示名：`AsEntered` 照录入原样，另两种把 Elastodiene/Rubber 统一成其中一个名字。
+        /// 橡筋显示名：`AsEntered` 照录入原样，`Elastodiene` 统一印 Elastodiene（国标/ISO 用）。
+        /// 美标（AATCC）2026-12-19 起照录入 —— Rubber 与 Elastodiene 两个词都可以。
         /// 只影响印出来的名字，不进任何取值/排序/聚合的键。
         /// </summary>
         private enum ElastodieneNaming
         {
             AsEntered,
             Elastodiene,
-            Rubber,
         }
 
         /// <summary>
@@ -1130,7 +1130,7 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.FiberContext.I
             /// </summary>
             public static ReportFiberNaming For(string? standard, bool isGb, bool isAatcc)
             {
-                // Korea 刻意落在 AATCC 之前、且不继承 AATCC 的短名（Metal / Rubber)。
+                // Korea 刻意落在 AATCC 之前、且不继承 AATCC 的短名（Metal）。
                 if (standard?.Contains("Korea", StringComparison.OrdinalIgnoreCase) == true)
                     return new ReportFiberNaming(LinenFlaxNaming.AsEntered, ElastaneNaming.Polyurethane, MetalNaming.AsEntered,
                         MetallizedNaming.AsEntered,
@@ -1146,7 +1146,7 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.FiberContext.I
                 if (isAatcc)
                     return new ReportFiberNaming(LinenFlaxNaming.Linen, ElastaneNaming.AsEntered, MetalNaming.Metal,
                         MetallizedNaming.MetallisedFibreOrMetallic,
-                        ElastodieneNaming.Rubber, PolyamideNaming.AsEntered, ViscoseNaming.AsEntered,
+                        ElastodieneNaming.AsEntered, PolyamideNaming.AsEntered, ViscoseNaming.AsEntered,
                         RegeneratedNaming.AsEntered);
 
                 if (standard?.StartsWith("CNS", StringComparison.OrdinalIgnoreCase) == true)
@@ -1213,9 +1213,7 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.FiberContext.I
                     return "Regenerated fiber (Lyocell)";
 
                 if (Elastodiene != ElastodieneNaming.AsEntered && FiberTokens.IsElastodieneOrRubber(name))
-                {
-                    return Elastodiene == ElastodieneNaming.Elastodiene ? "Elastodiene" : "Rubber";
-                }
+                    return "Elastodiene";
 
                 if (Elastane != ElastaneNaming.AsEntered && FiberTokens.IsElastane(name))
                 {
