@@ -45,8 +45,8 @@ namespace NX_lims_Softlines_Command_System.Application.Services.ExcelService
                 dto, _factory);
 
             // 比较并标记更改
-            ExcelHelper.CompareAndMarkChanges(wetTemplate, wetOut);
-            ExcelHelper.CompareAndMarkChanges(physicsTemplate, phyOut);
+            // ExcelHelper.CompareAndMarkChanges(wetTemplate, wetOut);
+            // ExcelHelper.CompareAndMarkChanges(physicsTemplate, phyOut);
 
             // 排 wetOut 文件（固定业务顺序）
             SheetSorter.SortSheetsAndFixNames(wetOut, WetSheetOrder.Rank);
