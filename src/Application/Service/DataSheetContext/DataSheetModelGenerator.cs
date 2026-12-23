@@ -75,9 +75,11 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.DataSheetCont
             {
                 var target = package.TestPointIds.ToHashSet();
 
+                var firstTestPoint = package.TestPointIds.FirstOrDefault();
                 var pool = pools.FirstOrDefault(p =>
                     p.TestPoints != null &&
-                    target.All(x => p.TestPoints.Contains(x)));
+                    firstTestPoint != null &&
+                    p.TestPoints.Contains(firstTestPoint));
 
                 if (pool == null) continue; // 防御性编程，避免后续空引用
 

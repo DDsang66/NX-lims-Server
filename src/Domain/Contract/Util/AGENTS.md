@@ -14,6 +14,7 @@
 | `TestPointPackage.cs` | 参数分包契约 | 一组测点 ID + 对应参数集 |
 | `WashDataKind.cs` | 枚举（本次新增） | 区分样本数据 / 洗后数据两套同构规则 |
 | `BookmarkMapResult.cs` | 结果契约（本次新增） | 书签映射 + 是否复制整块 data 表的聚合结果 |
+| `Dim001CalculationModels.cs` | 计算契约 | DIM_001 原始测量输入（`Dim001RowInput`/`Dim001SampleInput`）与计算结果（`Dim001RowResult`/`Dim001SampleResult`） |
 
 ---
 
@@ -77,6 +78,7 @@ public sealed class BookmarkMapResult
 | `bc627f0` | `BookmarkMapResult.IsAppend` 注释按真实实现修正为「容量 > 0 且展开个数**严格大于**容量」（原写「大于或等于」是过期口径）。`WashDataKind` 经实测确认**会影响写入值**（Sample 写测点 ID、AfterWash 写水洗次数），非仅文档口径。 |
 | `bc627f0` | 文件由 `README.md` 更名为 `AGENTS.md`：避免与项目根 README 混淆，且复数形式可被主流 AI 编码工具自动发现并挂载为目录上下文。内容未变更。 |
 | `bc627f0` | **删除 `SseEmitter.cs`，清除分层违规**：该类持有 `HttpResponse`（ASP.NET Core 类型）却位于 Domain 层，使领域层被 Web 框架绑架。已由 `src\Infrastructure\Realtime\Sse\ISseClient` / `HttpResponseSseClient` 替代（顺带把空实现的 `Complete()` 改为 `CompleteAsync`，并补 `data:` 多行拆分）。删除前全库 grep 确认生产代码**零引用**，仅剩说明性引用（迁移来源注释）。 |
+| `bc627f0` | 新增 `Dim001CalculationModels.cs`：DIM_001 原始测量输入（`Dim001RowInput` / `Dim001SampleInput`）与计算结果（`Dim001RowResult` / `Dim001SampleResult`）契约，供 Domain 计算与 Infrastructure docx 适配共享。 |
 
 ---
 

@@ -25,6 +25,8 @@ public partial class Template
 
     public string? TemplateIndex { get; set; }
 
+    public string? CalculationMode { get; set; }
+
     public virtual ICollection<TemplateStructure> TemplateStructures { get; set; } = new List<TemplateStructure>();
 
     public virtual ICollection<TestConditionTextTemplate> TestConditionTextTemplates { get; set; } = new List<TestConditionTextTemplate>();

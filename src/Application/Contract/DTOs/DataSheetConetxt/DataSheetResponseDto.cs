@@ -37,5 +37,12 @@
         /// 编辑器版本
         /// </summary>
         public int EditorVersion { get; set; }
+
+        /// <summary>
+        /// 前端展示用状态：Pending / InProgress / Done。
+        /// 由领域状态映射：Created/Pending/Generating/Failed → Pending，
+        /// InProgress → InProgress，Completed/Approved/Released → Done。
+        /// </summary>
+        public string Status { get; set; } = "Pending";
     }
 }

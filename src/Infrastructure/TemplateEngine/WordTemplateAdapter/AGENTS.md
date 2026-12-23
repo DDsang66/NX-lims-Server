@@ -31,6 +31,7 @@ Application 层的 `*ReportService` 里算完，这里只负责把定稿数字�
 | `PhysicalWeightDocxEngine.cs` | 738 | `IPhysicalWeightDocxEngine` | 是 | **按买家 4 套模板** |
 | `YarnCountDocxEngine.cs` | 771 | `IYarnCountDocxEngine` | 是 | **按布种 2 套模板**（Woven / Knit） |
 | `FiberAnalysisWordTemplateAdapter.cs` | 469 | `IWordTemplateAdapter` | **否**（产出书签字典） | 单一模板 |
+| `Dim001DocxAdapter.cs` | 约 450 | `IDim001DocxAdapter` | 是（读取原始值 + 写回结果/汇总表） | 按表头动态定位，支持多 Sample 块 |
 
 契约接口统一位于 `src/Infrastructure/Interface/`（如 `IDryingRateDocxEngine.cs`）。
 
@@ -340,6 +341,16 @@ Engine 自己 WordprocessingDocument.Open → 按行列坐标 SetCellText → Sa
 - **稳定随机种子**：`StableSeed(analysisResult.ReportNumber)` —— 同一报告号下所有"随机"占位值
   可复现，避免每次生成结果不同。
 - **书签名拼写注意**：`VertifyResult`（模板里就是错拼，勿"修正"）。
+
+---
+
+### 3.9 `Dim001DocxAdapter`（DIM_001 计算读写）
+
+- **契约**：`IDim001DocxAdapter`（`src\Application\Interface\IDim001DocxAdapter.cs`）
+- **职责**：只做 Word 表格定位/读写，不做业务公式；公式在 `Domain/Services/DataSheetContext/Dim001CalculationDomainService.cs`。
+- **读取**：`ReadInputs(filePath, ct)` 扫描含 `Original` / `After(Wash)` 表头的明细表，自动识别横向多个 Sample 块及 `Warp*`/`Weft*` 行，样本名取 `Sample_data_n` 书签所在单元格。
+- **写回**：`WriteResults(filePath, results, ct)` 写每行 `Shrinkage`、Warp/Weft `Average`（支持纵向合并首格）；汇总表 `Sample_result_n` 写样本名，`Lengthwise/Widthwise` 行按第 n 列写平均值。
+- **规则归属**：缩率 `(After-Original)/Original*100`、平均值用未修约原始值、四舍六入五成双保留 1 位、正数带 `+`，全部在 Domain 层完成。
 
 ---
 
@@ -772,3 +783,4 @@ $$\text{新块第 } k \text{ 块第 } c \text{ 列编号} = A + (k-1)\cdot\text{
 | `054c2f0` | **非 DIM_001 恢复删两块（书签区间版）**：`FillCheckList` 去掉 `if (appendix != null)` 守卫改为无条件调用，`FillDimensionalStabilityAppendix` 签名改回 `AppendixBookmarkResult?`，方法内新增 `appendix == null` 分支——`RemoveRange(children, garmentStart, garmentEnd)` + `RemoveRange(children, fabricStart, fabricEnd)`，两个区间各自由书签界定、互不相交，不会再出现「遍历到已摘除元素」的异常。三处校验（书签缺失 / 顺序 / 重叠）保持在 null 分支之前，模板放错时仍阻断。§3.2「非 DIM_001」行与说明同步改写。 |
 | `054c2f0` | **修复「删附表后文档由横版变纵向」**：`IsBlankParagraph` 新增 `paragraph.ParagraphProperties?.SectionProperties != null → return false`，把「携带段落级 `sectPr` 的空段落」（分节符段落）排除在空白段落之外。原先 `TrimTrailingBlank` 会把这类空段落逐个删掉，连带丢掉该节页面设置，实测产出从 3 个 `sectPr` 降为 1 个纵向。§3.2 空白页清理新增说明。 |
 | `054c2f0` | **修复「删附表后残留空白页」**：上一改动保留了分节符段落，代价是它们各自形成「空节」各占一页（两块都删残 2 页、只删一块残 1 页）。现新增 `FindSectPrParagraphBefore`（向前找分节符段落）、`ReplaceBodySectPr`（用副本替换 Body 级 `sectPr`）、`ReplaceSectPrOf`（只替换段落下的 `sectPr`，保留分节符），删除后按三条路径重建节结构：都删→Body 用横版副本并剥离两段落；删 Garment→Fabric 节设置搬到 Body；删 Fabric→`P_gs1` 的 `sectPr` 换回横版副本。§3.2 同步补充说明。 |
+| `bc627f0` | §3.9 新增 `Dim001DocxAdapter`：DIM_001 计算读写适配器（动态定位 Sample 块 / Warp / Weft 行，写回 Shrinkage/Average、汇总表 `Sample_result_n` 样本名与经向/纬向平均值）。 |

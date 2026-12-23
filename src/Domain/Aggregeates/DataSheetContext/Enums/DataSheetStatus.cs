@@ -15,7 +15,7 @@
         /// <summary>
         /// 进行中
         /// </summary>
-        InProccess = 2,
+        InProgress = 2,
 
         /// <summary>
         /// 已拒绝

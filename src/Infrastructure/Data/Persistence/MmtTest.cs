@@ -47,5 +47,5 @@ public partial class MmtTest
 
     public virtual ICollection<MmtCurvePoint> MmtCurvePoints { get; set; } = new List<MmtCurvePoint>();
 
-    public virtual ICollection<MmtSpecimen> MmtSpecimens { get; set; } = new List<MmtSpecimen>();
+    public virtual ICollection<MmtSpecimen> MmtSpecimen { get; set; } = new List<MmtSpecimen>();
 }

@@ -200,14 +200,55 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.CheckListConte
         }
 
         /// <summary>
-        /// 标记为已审核
+        /// 标记为进行中。幂等：已是进行中直接返回。
         /// </summary>
-        public void MarkValidated() 
+        public void MarkInProgress()
         {
-            if (Status == CheckListStatus.Validated)
+            if (Status == CheckListStatus.InProgress)
                 return;
 
-            Status = CheckListStatus.Validated;
+            Status = CheckListStatus.InProgress;
+        }
+
+        /// <summary>
+        /// 标记为已拒绝。幂等。
+        /// </summary>
+        public void MarkRejected()
+        {
+            if (Status == CheckListStatus.Rejected)
+                return;
+
+            Status = CheckListStatus.Rejected;
+        }
+
+        /// <summary>
+        /// 直接设置状态（用于父级按 DataSheet 汇总结果联级回退）。
+        /// </summary>
+        public void ChangeStatus(CheckListStatus status)
+        {
+            Status = status;
+        }
+
+        /// <summary>
+        /// 标记为已批准。幂等。
+        /// </summary>
+        public void MarkApproved()
+        {
+            if (Status == CheckListStatus.Approved)
+                return;
+
+            Status = CheckListStatus.Approved;
+        }
+
+        /// <summary>
+        /// 标记为已发布。幂等。
+        /// </summary>
+        public void MarkReleased()
+        {
+            if (Status == CheckListStatus.Released)
+                return;
+
+            Status = CheckListStatus.Released;
         }
     }
 }

@@ -11,9 +11,16 @@
 | 文件 | 类型 | 职责 |
 |---|---|---|
 | `DataSheetModelDomainService.cs` | 领域服务 | 数据单模型生成的跨聚合纯计算规则 |
+| `Dim001CalculationDomainService.cs` | 领域服务 | DIM_001 缩率 / 平均值纯计算规则（四舍六入五成双、正数带 `+`、空值跳过） |
 
 命名空间：`NX_lims_Softlines_Command_System.src.Domain.Services.DataSheetContext`
 （与同级 `ConditionPoolContext` 的组织方式一致。）
+
+### `Dim001CalculationDomainService`
+
+纯计算规则（零依赖）：单行缩率 `(After - Original) / Original * 100`（正数伸长、负数收缩）、
+Warp/Weft 平均值（空值跳过，兼容有效行数不固定，使用未修约原始值求平均）、
+`FormatPercent` 四舍六入五成双保留 1 位小数（正数带 `+`，零显示 `0.0`）。
 
 ---
 
@@ -93,6 +100,7 @@ public class DataSheetModelDomainService : IDataSheetModelDomainService, IScoped
 | `bc627f0` | 步骤 2：迁入 4 个方法的完整实现（`PackByParamSet` / `CalculateDataAreaCount` / `ExpandByWashCycle` / `BuildBookmarkMap`）；同构展开方法合并为 `ExpandByWashCycle`（§6.8）；书签映射改为同步方法（§6.3 CS1998 消除）；修正原「默认 0 次」注释为「默认 1 次」（§6.4）；`IsAppend` 口径设为严格大于 + 容量防护 |
 | `bc627f0` | 步骤 3–5 收口：应用层 `DataSheetModelGenerator` 改为薄壳委托本服务（接口 `IDataSheetModelGenerator` 零变更，Worker 三处调用点零改动）；静态核对确认本服务无 Repository / Infrastructure / ILogger 依赖；`DataSheetService` 同步删除未使用的 `IDataSheetModelGenerator` 注入。 |
 | `bc627f0` | 文件由 `README.md` 更名为 `AGENTS.md`：避免与项目根 README 混淆，且复数形式可被主流 AI 编码工具自动发现并挂载为目录上下文。内容未变更。 |
+| `bc627f0` | 新增 `Dim001CalculationDomainService`：DIM_001 缩率 / 平均值纯计算规则（空值跳过、平均值用原始值、四舍六入五成双、正数带 `+`）。 |
 
 ---
 

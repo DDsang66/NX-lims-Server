@@ -41,10 +41,12 @@ flowchart LR
 
 | 文件 | 行数 | 类型 | 生命周期 | 一句话职责 |
 |---|---|---|---|---|
-| `DataSheetService.cs` | 308 | 应用服务 | `IScopedDependency` | **对外入口**：启动生成任务、重试、ONLYOFFICE 回调、标记完成/审批 |
+| `DataSheetService.cs` | 约 700 | 应用服务 | `IScopedDependency` | **对外入口**：生成任务、重试、ONLYOFFICE 回调、Calculate、状态流转（start/reopen/approve/release/reject） |
+| `DataSheetCalculator.cs` | 约 60 | 计算编排器 | `IScopedDependency` | **自动计算编排入口**：按 `TemplateUrl` 查 `Template` → 调策略解析器 → 执行对应策略 |
+| `Calculations/` | 目录 | 计算策略 | — | 策略接口实现与解析器（含 `PassThrough` 兜底与 `Dim001CalculationStrategy`） |
 | `DataSheetGenerateWorker.cs` | 338 | 后台任务 | `BackgroundService` | **生成流水线**：轮询 Pending → 生成模型 → 填模板 → 落状态 → 回写模板 URL |
 | `DataSheetModelGenerator.cs` | 433 | 领域编排 | `IScopedDependency` | **模型工厂**：CheckList → 参数分包 → 选模板 → `DataSheetModel` |
-| `DataSheetQueryService.cs` | 43 | 查询服务 | `IScopedDependency` | 按 CheckListId 查 DataSheet 列表（Mapster 映射为 DTO） |
+| `DataSheetQueryService.cs` | 约 60 | 查询服务 | `IScopedDependency` | 按 CheckListId / ReportNumber 查 DataSheet 列表（Mapster 映射为 DTO） |
 | `DataSheetProgressService.cs` | 123 | 查询服务 | `IScopedDependency` | 汇总进度快照（`IDistributedCache`，TTL 0.5s） |
 | `DataSheetProgressHub.cs` | 45 | 推送薄壳 | **`ISingletonDependency`** | 转发到通用 `ISseHub`（频道 `datasheet`），仅保留 `Guid` ↔ `string key` 转换 |
 | `DataSheetProgressSnapshotProvider.cs` | 约 175 | 快照提供者 | **`ISingletonDependency`** | DataSheet 链路接入通用推送的**唯一适配点**：取快照 + 算哈希 + 终态判定 |
@@ -59,22 +61,25 @@ flowchart LR
 
 ### 2.1 `DataSheetService` — 对外入口
 
-**依赖注入**（9 个，构造函数 L31-52）：
+**依赖注入**（11 个）：
 `IUnitOfWork`、`ICheckListRepository`、`IConditionPoolRepository`、`DataSheetFillingEngine`、
 `ILogger<DataSheetService>`、`IDataSheetRepository`、`IWebHostEnvironment`、
-`IFileStorageService`、`IDataSheetBatchRepository`
+`IFileStorageService`、`IDataSheetBatchRepository`、`IDataSheetCalculator`、
+`ICheckListStatusSyncService`
 
-> 已移除 `IDataSheetModelGenerator`：本类 308 行内**零调用点**（代码确证），属死注入。
-> 之所以原先注入它，是因为生成职责曾计划下放到本类；实际全部由 `DataSheetGenerateWorker` 承担。
+> 已移除 `IDataSheetModelGenerator`（历史死注入）；生成职责由 `DataSheetGenerateWorker` 承担。
 
 | 方法 | 入参 | 出参 | 行为要点 |
 |---|---|---|---|
-| `GenerateTaskStart` | `DataSheetGenerateDto dto`、`CancellationToken ct` | `Task<Result<GenerateDataSheetTaskResult>>` | L62 |
-| `RetryAsync` | `Guid dataSheetId`、`CancellationToken ct` | `Task<Result>` | L130 |
-| `RetryBatchAsync` | `CheckListId checkListId`、`CancellationToken ct` | `Task<Result>` | L160 |
-| `SaveFromOnlyOffice` | `string datasheetId`、`string url`、`CancellationToken ct` | `Task` | L187 |
-| `MarkDone` | `Guid datasheetId`、`CancellationToken ct` | `Task<Result>` | L271 |
-| `MarkApproved` | `string datasheetId`、`string url`、`CancellationToken ct` | `Task<Result>` | L293 |
+| `GenerateTaskStart` | `DataSheetGenerateDto dto`、`CancellationToken ct` | `Task<Result<GenerateDataSheetTaskResult>>` | 创建批次与 Pending 占位任务 |
+| `RetryAsync` / `RetryBatchAsync` | `Guid dataSheetId` / `CheckListId` | `Task<Result>` | Failed → Pending |
+| `SaveFromOnlyOffice` | `string datasheetId`、`string url`、`CancellationToken ct` | `Task` | 保存回调；已完成/已审核/已发布状态忽略回调 |
+| `CalculateAsync` | `Guid datasheetId`、`CancellationToken ct` | `Task<Result>` | 自动计算：临时副本交给 `IDataSheetCalculator` → 原子替换 → `MarkCalculated()`（状态不变） |
+| `StartAsync` | `Guid checkListId`、`CancellationToken ct` | `Task<Result<List<DataSheetResponseDto>>>` | 条件更新 Created → InProgress（幂等、不改版本/时间），返回最新列表 |
+| `MarkDone` | `Guid datasheetId`、`CancellationToken ct` | `Task<Result>` | 仅 InProgress → Completed，随后同步联级 |
+| `ReopenAsync` | `Guid datasheetId`、`CancellationToken ct` | `Task<Result>` | 仅 Completed → InProgress，版本+1，同步回退 |
+| `ApproveItemAsync` / `ReleaseItemAsync` / `RejectItemAsync` | `checkListId`、`checkListItemId`（Reject 额外 `reason`） | `Task<Result>` | 操作该 item 下全部 DataSheet；Approve 仅 Completed→Approved，Release 仅 Approved→Released，Reject 任意状态且 reason 必填；保存后同步联级 |
+| `MarkApproved` | `string datasheetId`、`string url`、`CancellationToken ct` | `Task<Result>` | 旧单条方法（当前 Controller 走 `ApproveItemAsync`） |
 
 **`GenerateTaskStart` 五步**（L62-122）：
 
@@ -313,10 +318,11 @@ IsAppend = sampleDataCount > 0 && samplemap.Length > sampleDataCount   // 严格
 
 | 方法 | 入参 | 出参 |
 |---|---|---|
-| `GetDataSheetByChecklistId` | `Guid checklistId`、`CancellationToken ct` | `Task<Result<List<DataSheetResponseDto>>>` | L26-40 |
+| `GetDataSheetByChecklistId` | `Guid checklistId`、`CancellationToken ct` | `Task<Result<List<DataSheetResponseDto>>>` | 按 Checklist 查询 |
+| `GetDataSheetByReportNumber` | `string reportNumber`、`CancellationToken ct` | `Task<Result<List<DataSheetResponseDto>>>` | 按报告号查询（DataEditor Select 用） |
 
-纯读，无副作用。给前端列表页用。内部用 Mapster `Adapt<List<DataSheetResponseDto>>()` 投影（L32），
-异常不外抛而是 `Result.Fail(ex.Message)`（L36-39）。
+纯读，无副作用。给前端列表页 / DataEditor 使用。内部用 Mapster `Adapt<List<DataSheetResponseDto>>()` 投影，
+异常不外抛而是 `Result.Fail(ex.Message)`。`DataSheetResponseDto.Status` 映射为前端三态 `Pending / InProgress / Done`。
 
 ---
 
@@ -422,6 +428,12 @@ stateDiagram-v2
 
 > 图中成功态使用源码里的真实枚举名 `DataSheetStatus.Created`（旧版本文档写作 `Success`）。
 > `ToItemDto` 直接把它输出为 `"CREATED"`，前端契约若期望 `"SUCCESS"` 需做映射 —— 见 §6.13。
+>
+> **编辑/审核生命周期**：`Created → InProgress`（Select start / 保存 / 计算）→ `Completed`（MarkDone）→
+> `Approved`（仅 Completed，Approve）→ `Released`（仅 Approved，Release）；`Completed` 可 Reopen 回 `InProgress`；
+> 任意状态可 `Rejected`（需 reason，复用 `ErrorMessage` 存储）。
+> 联级规则统一由 `CheckListStatusSyncService` 处理：ChecklistItem 仅当该 TestItem 下全部 DataSheet 达到统一状态才变更，
+> 否则回退 `InProgress`；CheckList 再由全部 item 状态重算（详见 `CheckListContext/AGENTS.md`）。
 
 `MarkFailed(message, retryable)` 的 `retryable` 决定后续能否重试：
 
@@ -520,14 +532,15 @@ DataSheetFillingEngine.FillDataSheet(model) → string fileUrl
   （不符合 `Template.BuildFileName` 命名约定、盘上无同名文件）。真实模板由 Worker 经
   `DataSheet.BindTemplate` 回写（`DataSheetGenerateWorker.cs:205-212`）。
 
-### 6.7 【P2】`ConditionPool` 匹配是子集匹配，可能命中过大池
+### 6.7 ⚠️【P2】`ConditionPool` 按参数包首测点匹配
 
-- **位置**：`DataSheetModelGenerator.cs:51-53`
-- **现状**：`pools.FirstOrDefault(p => p.TestPoints != null && target.All(x => p.TestPoints.Contains(x)))`
-- **问题**：只要求「池包含本包全部测点」，不要求相等。当存在一个覆盖范围更大的池时，
-  `FirstOrDefault` 可能先命中它，导致取到**不属于本包的 Conditions**。
-- **修复方向**：改为精确匹配（`p.TestPoints.Count == target.Count && target.All(...)`），
-  或按「包含且测点数最少」排序后取首个。
+- **位置**：`DataSheetModelGenerator.cs` 选池逻辑
+- **当前实现**：按参数包第一个测点匹配池：`p.TestPoints.Contains(firstTestPoint)`（业务口径：同参数包测点默认同池）。
+  此前要求 `target.All(...)` 全部包含会因池按单测点/子集拆分而误判 pool == null，已调整。
+- **剩余风险**：
+  1. `ConditionPool.MergeFrom` 只添加测点不清理旧测点，同一测点可能出现在多个池，`FirstOrDefault` 结果依赖查询顺序；
+  2. `pool == null` 时当前静默 `continue`，若仅部分包缺失会静默少生成数据单（全部缺失才会触发 Worker 失败）；
+  3. 参数包首测点缺失而其它测点有池时仍会跳过，可按需放宽为 `Any` 并补日志。
 
 ### 6.8 ✅【已修复·留档·P2】`ExpandSampleArray` 与 `ExpandAfterWashArray` 高度重复
 
@@ -619,6 +632,12 @@ DataSheetFillingEngine.FillDataSheet(model) → string fileUrl
 | `bc627f0` | **公共组件抽取**：把「运行条件组装 / 模板索引匹配 / 文本模板填充」三段从 `GenerateAsync` 内联代码下沉到 `ITestConditionComposer`（`src\Application\Service\TemplateConditionContext`），与 checklist 侧共用同一实现。本类依赖由 `IStandardRepository` + `ITemplateSelectService` + `IDataSheetModelDomainService` 减为 `ITestConditionComposer` + `IDataSheetModelDomainService`；`TestMethod` 改从 `composition.RuntimeConditions` 复用，不再自行查标准库。**对外接口 `IDataSheetModelGenerator` 签名未变**，Worker 调用点零改动。 |
 | `bc627f0` | 清理死注入：`DataSheetService` 删除未使用的 `IDataSheetModelGenerator`（字段 / 构造参数 / 赋值三处），依赖从 10 个降为 9 个；§2.1 同步。§6.5（ONLYOFFICE 回调幂等）依据原有注释保留为待办，本次不动。 |
 | `bc627f0` | 文件由 `README.md` 更名为 `AGENTS.md`：避免与项目根 README 混淆，且复数形式可被主流 AI 编码工具自动发现并挂载为目录上下文。内容未变更。 |
+| `bc627f0` | **Approve/Release/Reject 链路闭环**：`DataSheet` 新增 `MarkReleased()` / `MarkRejected(reason)`，`MarkApproved` 限定 Completed→Approved；`DataSheetService` 新增 `ApproveItemAsync` / `ReleaseItemAsync` / `RejectItemAsync`（按 ChecklistItem 下全部 DataSheet 操作）；新增 `CheckListStatusSyncService` 统一联级推导 ChecklistItem / CheckList 状态，`MarkDone` / `Reopen` 及三个事件 Handler 统一走该同步；修复 `DataSheetApprovedEvent.FromPayload` 返回 CompletedEvent 的 bug；`CheckListController` 新增 `approve` / `release` / `reject` 接口。 |
+| `bc627f0` | **DIM_001 计算方案注册**：`Template` 聚合新增 `CalculationMode`（对应 SQL 列 `templates.calculation_mode`）；新增 `Dim001CalculationStrategy`（Priority=100，优先按模板计算模式、未配置时按 `TestItemId` 兜底），`DataSheetCalculator` 链路可直接命中并进入策略，策略内具体 docx 计算实现留 TODO；`AddTemplateCalculationMode.sql` 提供加列与 DIM_001 模板绑定。 |
+| `bc627f0` | **Calculate 计算方案架构**：`DataSheetCalculationContext` 增加 `TemplateUrl`（Service 从 `ContactTemplateUrl` / `ModelSnapshot.TemplateUrl` 解析）；新增 `IDataSheetCalculationStrategy` / `IDataSheetCalculationStrategyResolver`、`DataSheetCalculationStrategyResolver`（按 `Priority` 选唯一命中）与占位 `PassThroughDataSheetCalculationStrategy`；`DataSheetCalculator` 改为编排入口（按 URL 查 Template → 解析策略 → 执行）。 |
+| `bc627f0` | **DataEditor 状态流转**：DTO `Status` 改为 `Pending`/`InProgress`/`Done`；新增 `POST api/DataEditor/start/{checkListId}`（条件更新 Created→InProgress，幂等且不改版本/时间）与 `POST api/DataEditor/reopen/{datasheetId}`（仅 Completed→InProgress，版本+1，注册 `DataSheetReopenedEvent` 回退 ChecklistItem 为 InProgress）；`MarkDone` 限制仅 InProgress；保存回调/计算对 Completed/Approved/Released 兜底拒绝。 |
+| `bc627f0` | **Select 按报告号查询 + 状态字段**：`DataEditorController` 新增 `GET api/DataEditor/get-by-report/{reportNo}`；`DataSheetQueryService.GetDataSheetByReportNumber` + `IDataSheetRepository.GetByReportNumberAsync` 按报告号查询；`DataSheetResponseDto` 新增 `Status`（领域状态映射为前端三态 Pending/Saved/Done）；前端 `loadTasksByReportNo` 改调新接口。 |
+| `bc627f0` | **DataEditor Calculate 骨架**：`DataEditorController` 新增 `POST api/DataEditor/calculate`；`DataSheetService.CalculateAsync` 完成存在性/状态校验、WebRoot 越界保护、临时副本计算与原子替换、`MarkCalculated()` 版本递增；新增 `IDataSheetCalculator` + 占位实现 `DataSheetCalculator`（当前不修改 docx，后续在此填写计算规则）。 |
 | `bc627f0` | **SSE 通用化迁移（M1）**：`DataSheetProgressHub` 改为兼容薄壳——转发 `ISseHub`，仅留 `Guid` ↔ `string key` 转换，删除 `HasChanged` / `Broadcast` / `CloseAll` / `ComputeHash`；新增 `DataSheetProgressSnapshotProvider`（实现 `IProgressSnapshotProvider`，频道 `datasheet`，哈希与终态判定**逐字复刻**原口径）；`DataSheetProgressPollingService` 停用（`Program.cs` 改注册通用 `ProgressPollingService`，避免双轮询）。`DataSheetController.StreamProgress` 改用 `SseResponseConfigurator` + `HttpResponseSseClient` 并去掉无用 Using（`SignalR`、`Domain.Contract.Util`），**URL / 事件名 / payload 结构零变更**。 |
 
 > 维护约定：每次改动本目录代码，请同步更新对应小节与上表；行号以被改文件的当前版本为准。

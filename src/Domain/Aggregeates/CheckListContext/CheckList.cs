@@ -217,11 +217,19 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.CheckListConte
         }
 
         /// <summary>
-        /// 更改状态为已审核
+        /// 更改状态为已批准
         /// </summary>
-        public void ChangeToValidated()
+        public void ChangeToApproved()
         {
-            Status = CheckListStatus.Validated;
+            Status = CheckListStatus.Approved;
+        }
+
+        /// <summary>
+        /// 更改状态为已发布
+        /// </summary>
+        public void ChangeToReleased()
+        {
+            Status = CheckListStatus.Released;
         }
 
         /// <summary>
@@ -248,10 +256,10 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.CheckListConte
         }
 
         /// <summary>
-        /// 审核标记
+        /// 将指定 TestItemId 的 item 状态回退为进行中（DataSheet Reopen 时补偿）。
+        /// 若 CheckList 原为 Completed，则同步回退为 InProgress。
         /// </summary>
-        /// <param name="testItemId"></param>
-        public void MarkItemValidated(string testItemId)
+        public void MarkItemInProgress(string testItemId)
         {
             var item = _items.FirstOrDefault(i => i.TestItemId! == testItemId);
 
@@ -261,13 +269,83 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.CheckListConte
                 return;
             }
 
-            item.MarkValidated();
+            item.MarkInProgress();
 
-            // 全部 item 完成 → CheckList 自动完成
-            if (_items.All(i => i.Status == CheckListStatus.Validated))
+            if (Status is CheckListStatus.Completed or CheckListStatus.Approved or CheckListStatus.Released)
             {
-                ChangeToValidated();
+                ChangeInProcess();
             }
+        }
+
+        /// <summary>
+        /// 按子 DataSheet 汇总结果设置 ChecklistItem 状态，并重新推导 CheckList 整体状态。
+        /// 用于 Approve / Release / Reject / 回退等联级同步。
+        /// </summary>
+        public void SetItemStatus(string testItemId, CheckListStatus status)
+        {
+            var item = _items.FirstOrDefault(i => i.TestItemId! == testItemId);
+            if (item == null) return;
+
+            item.ChangeStatus(status);
+            RecalculateStatus();
+        }
+
+        /// <summary>
+        /// 按所有 ChecklistItem 状态重新推导 CheckList 状态：
+        /// 全部 Rejected → Rejected；全部 Released → Released；
+        /// 全部 Approved/Released → Approved；全部 Completed/Approved/Released → Completed；
+        /// 其余混合态 → InProgress。
+        /// 与 DataSheet → ChecklistItem 的联级规则保持同构。
+        /// </summary>
+        public void RecalculateStatus()
+        {
+            if (_items.Count == 0) return;
+
+            if (_items.All(i => i.Status == CheckListStatus.Rejected))
+            {
+                Status = CheckListStatus.Rejected;
+                return;
+            }
+
+            if (_items.All(i => i.Status == CheckListStatus.Released))
+            {
+                Status = CheckListStatus.Released;
+                return;
+            }
+
+            if (_items.All(i => i.Status is CheckListStatus.Approved or CheckListStatus.Released))
+            {
+                Status = CheckListStatus.Approved;
+                return;
+            }
+
+            if (_items.All(i => i.Status is CheckListStatus.Completed
+                                or CheckListStatus.Approved
+                                or CheckListStatus.Released))
+            {
+                Status = CheckListStatus.Completed;
+                return;
+            }
+
+            Status = CheckListStatus.InProgress;
+        }
+
+        /// <summary>
+        /// 审核标记
+        /// </summary>
+        /// <param name="testItemId"></param>
+        public void MarkItemApproved(string testItemId)
+        {
+            var item = _items.FirstOrDefault(i => i.TestItemId! == testItemId);
+
+            if (item == null)
+            {
+                // ★ 不抛异常，允许 Handler 重复调用 / 时序问题
+                return;
+            }
+
+            item.MarkApproved();
+            RecalculateStatus();
         }
 
     }

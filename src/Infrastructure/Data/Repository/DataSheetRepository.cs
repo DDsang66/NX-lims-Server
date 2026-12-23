@@ -120,6 +120,33 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.Data.Repository
             return pos.Select(ToDomain).ToList();
         }
 
+        public async Task<List<src.Domain.Aggregeates.DataSheetContext.DataSheet>> GetByReportNumberAsync(
+            string reportNumber, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(reportNumber))
+                return new List<src.Domain.Aggregeates.DataSheetContext.DataSheet>();
+
+            var key = reportNumber.Trim();
+
+            var pos = await _context.Set<Persistence.DataSheet>()
+                .AsNoTracking()
+                .Where(x => x.ReportNumber == key)
+                .OrderBy(x => x.CreateTime)
+                .ToListAsync(ct);
+
+            return pos.Select(ToDomain).ToList();
+        }
+
+        public async Task<int> StartByCheckListIdAsync(CheckListId checkListId, CancellationToken ct)
+        {
+            return await _context.Set<Persistence.DataSheet>()
+                .Where(x => x.CheckListId == checkListId.Value
+                         && x.Status == (int)DataSheetStatus.Created)
+                .ExecuteUpdateAsync(s => s.SetProperty(
+                    x => x.Status,
+                    (int)DataSheetStatus.InProgress), ct);
+        }
+
         public async Task<bool> ExistsAsync(
             CheckListId checkListId, string testItemId, int modelIndex, CancellationToken ct)
         {

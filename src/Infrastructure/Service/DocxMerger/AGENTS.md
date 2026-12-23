@@ -27,6 +27,7 @@
 | `SectionMerger.cs` | 核心：把单个子文档作为新一节追加进目标文档（下沉旧 `sectPr` → 克隆内容 → 追加新 `sectPr`） |
 | `RelationshipCopier.cs` | 页眉/页脚 Part 深拷贝、Part 关系递归复制、关系 ID 重写、断链清理 |
 | `DocxXmlDumper.cs` | XML 诊断导出，受 `DocxMergeOptions.DumpXmlForDiagnostics` 开关控制，**不在主路径** |
+| `DataSheetCoverIndexFiller.cs` | 合并完成后填写封面 ReportNumber/Date（yyyy-MM-dd），并按合并子文档标题动态生成第二页 Index 目录（序号 + docx 标题，超出模板预留行自动克隆） |
 
 ## 3. 入口契约
 
@@ -149,7 +150,7 @@ if (!inheritPreviousSection) RelationshipCopier.CopyHeaderFooterReferences(...);
 
 | 调用方 | 场景 |
 |---|---|
-| `LabScheduleUseCaseService`（Application 层） | 把多个 DataSheet 文档合并成一份汇总文档 |
+| `LabScheduleUseCaseService`（Application 层） | 把多个 DataSheet 文档合并成一份汇总文档；合并完成后调用 `IDataSheetCoverIndexFiller.Fill` 填写 `DataSheet_Cover.docx` 封面单号/日期并生成第二页 Index 目录 |
 
 调用面很窄，改动本目录的影响半径小。
 
@@ -159,6 +160,7 @@ if (!inheritPreviousSection) RelationshipCopier.CopyHeaderFooterReferences(...);
 |---|---|
 | `9ca5e4d` | 新建本文档。同次改动：`DocxMergeSection` 新增 `bool? CopyHeaderFooter`（三态，`null` = 跟随全局）；`SectionMerger.Append` 签名由 `string sourcePath` 改为 `DocxMergeSection section`，页眉页脚判断改为 `section.CopyHeaderFooter ?? options.CopyHeaderFooter`；`DocxMergeService` 调用点相应传 `section`。目的：支持「按单个子文档」控制页眉页脚，具体取舍由上层调用方通过签名决定。 |
 | `9ca5e4d` | **改名 + 语义合并**：`CopyHeaderFooter`（"是否复制自己的页眉页脚"）→ `InheritPreviousSection`（"是否继承前一节：页眉页脚 + 不分页"），三个类同步（`DocxMergeOptions` / `DocxMergeSection` / `MergeDataSheetItemDto`），全局默认由 `true` 反转为 `false`。`BuildSectionProperties` 重写：**不再克隆源文档的 `SectionType`**（旧实现下 `DefaultSectionBreak` 被 Word 默认的 `nextPage` 压掉、形同虚设），改为两分支完全确定：继承→`Continuous`，非继承→按 `DefaultSectionBreak`。继承模式额外在追加内容前插入一个空段落做视觉分隔。业务默认值由调用点（`LabScheduleUseCaseService`）显式声明，不改基础层预设。§4 整节重写为「per-section 继承控制」。 |
+| `9ca5e4d` | 新增 `DataSheetCoverIndexFiller`（`IDataSheetCoverIndexFiller`）：`LabScheduleUseCaseService.HandleDataSheetMerge` 在合并完成后调用，填写 `DataSheet_Cover.docx` 封面的 `ReportNumber` 与 `Date`（`yyyy-MM-dd`），并从各子文档首个标题提取名称生成 Index 目录（序号 + 标题）；目录行不足时克隆末行，保留模板表头与跨列空白行原样。 |
 | `9ca5e4d` | 新增 `DocxMergeOptions.TrimLeadingTableRows`（int，默认 0）与 `SectionMerger.RemoveLeadingTableRows`：继承模式下删除子文档正文第一个表格的前 N 行，用于去掉与前一节重复的报告号表头。仅在 `InheritPreviousSection == true` 且 N > 0 时生效；无表格或行数不足只记 WARN、不阻断合并。调用点（`LabScheduleUseCaseService`）传 `TrimLeadingTableRows = 3`。§3 属性表与 §4 同步更新。 |
 
 ## 8. 未来优化方向

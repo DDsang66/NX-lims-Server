@@ -31,7 +31,7 @@
 | `FiberCompositionContext/` | `FiberCompositionHelper.cs` |
 | `Compensation/` | `ParamCompensationService.cs` |
 | `Validate/` | `ConditionPoolValidateService.cs`、`FileSecurityValidator.cs`、`FormulaValidateService.cs`、`ParamRuleValidateService.cs`、`ParamStructureValidateService.cs`、`ParamValidateService.cs` |
-| `DataSheetContext/` | `DataSheetModelDomainService.cs`（新增，见该目录 README） |
+| `DataSheetContext/` | `DataSheetModelDomainService.cs`、`Dim001CalculationDomainService.cs`（见该目录 AGENTS.md） |
 | `StandardContext/` | `StandardMethodCodeResolver.cs`（新增，见该目录 AGENTS.md）：标准号 → 方法级键的归一化，零依赖纯函数 |
 
 ---

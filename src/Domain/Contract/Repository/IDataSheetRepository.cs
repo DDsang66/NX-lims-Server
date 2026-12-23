@@ -50,6 +50,17 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Contract.Repository
         Task<List<DataSheet>> GetByCheckListIdAsync(CheckListId checkListId, CancellationToken ct);
 
         /// <summary>
+        /// 按报告号查询数据单列表（按创建时间升序）
+        /// </summary>
+        Task<List<DataSheet>> GetByReportNumberAsync(string reportNumber, CancellationToken ct);
+
+        /// <summary>
+        /// 批量将指定 Checklist 下 Created 状态的数据单流转为 InProgress（条件更新、幂等）。
+        /// 不修改 EditorVersion / UpdateTime。
+        /// </summary>
+        Task<int> StartByCheckListIdAsync(CheckListId checkListId, CancellationToken ct);
+
+        /// <summary>
         /// Get failed data sheets by check list id
         /// </summary>
         /// <param name="checkListId"></param>

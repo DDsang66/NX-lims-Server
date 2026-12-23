@@ -386,7 +386,8 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.Data.Repository
                 templateStructure: structure,
                 version: po.Version,
                 updateAt: po.UpdateAt,
-                testConditionTextTemplates: texts);
+                testConditionTextTemplates: texts,
+                calculationMode: po.CalculationMode);
         }
     }
 }

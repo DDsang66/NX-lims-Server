@@ -41,7 +41,7 @@ public class MmtTestRepository : IMmtTestRepository, IScopedDependency
             .FirstOrDefaultAsync(x => x.Id == id.Value, ct);
         if (po == null) return null;
 
-        var specimens = await _context.MmtSpecimens.AsNoTracking()
+        var specimens = await _context.MmtSpecimen.AsNoTracking()
             .Where(s => s.TestId == po.Id)
             .OrderBy(s => s.SpecimenNo)
             .ToListAsync(ct);
@@ -90,7 +90,7 @@ public class MmtTestRepository : IMmtTestRepository, IScopedDependency
         {
             var po = specimen.Adapt<Persistence.MmtSpecimen>();
             po.TestId = test.Id.Value;
-            await _context.MmtSpecimens.AddAsync(po, ct);
+            await _context.MmtSpecimen.AddAsync(po, ct);
         }
     }
 
@@ -103,7 +103,7 @@ public class MmtTestRepository : IMmtTestRepository, IScopedDependency
         var testId = id.Value;
 
         await _context.MmtCurvePoints.Where(p => p.TestId == testId).ExecuteDeleteAsync(ct);
-        await _context.MmtSpecimens.Where(s => s.TestId == testId).ExecuteDeleteAsync(ct);
+        await _context.MmtSpecimen.Where(s => s.TestId == testId).ExecuteDeleteAsync(ct);
 
         return await _context.MmtTests.Where(t => t.Id == testId).ExecuteDeleteAsync(ct) > 0;
     }
@@ -118,7 +118,7 @@ public class MmtTestRepository : IMmtTestRepository, IScopedDependency
             .FirstOrDefaultAsync(t => t.SourceSystem == MmtSourceSystem.Legacy && t.LegacySid == legacySid, ct);
         if (po == null) return null;
 
-        var specimens = await _context.MmtSpecimens.AsNoTracking()
+        var specimens = await _context.MmtSpecimen.AsNoTracking()
             .Where(s => s.TestId == po.Id)
             .OrderBy(s => s.SpecimenNo)
             .ToListAsync(ct);

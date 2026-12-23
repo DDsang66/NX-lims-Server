@@ -55,7 +55,7 @@ public partial class dbContext : DbContext
 
     public virtual DbSet<MmtCurvePoint> MmtCurvePoints { get; set; }
 
-    public virtual DbSet<MmtSpecimen> MmtSpecimens { get; set; }
+    public virtual DbSet<MmtSpecimen> MmtSpecimen { get; set; }
 
     public virtual DbSet<MmtTest> MmtTests { get; set; }
 
@@ -789,7 +789,7 @@ public partial class dbContext : DbContext
             entity.Property(e => e.WtBottom).HasColumnName("wt_bottom");
             entity.Property(e => e.WtTop).HasColumnName("wt_top");
 
-            entity.HasOne(d => d.MmtTest).WithMany(p => p.MmtSpecimens)
+            entity.HasOne(d => d.MmtTest).WithMany(p => p.MmtSpecimen)
                 .HasForeignKey(d => d.TestId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_mmt_specimen_mmt_test");
@@ -857,7 +857,7 @@ public partial class dbContext : DbContext
 
         modelBuilder.Entity<OutboxEntry>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("PK__OutboxEn__3214EC07A5FC2690");
+            entity.HasKey(e => e.Id).HasName("PK__outbox_e__3213E83FDC1A846F");
 
             entity.ToTable("outbox_entry");
 
@@ -1067,6 +1067,9 @@ public partial class dbContext : DbContext
             entity.Property(e => e.BusinessCategory)
                 .HasMaxLength(128)
                 .HasColumnName("business_category");
+            entity.Property(e => e.CalculationMode)
+                .HasMaxLength(64)
+                .HasColumnName("calculation_mode");
             entity.Property(e => e.FileType).HasColumnName("file_type");
             entity.Property(e => e.Site).HasColumnName("site");
             entity.Property(e => e.Status).HasColumnName("status");

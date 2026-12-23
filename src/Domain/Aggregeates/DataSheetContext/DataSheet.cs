@@ -282,9 +282,12 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.DataSheetConte
         /// <summary>
         /// 标记为已保存
         /// </summary>
-        public void MarkSaved(string url) 
+        public void MarkSaved(string url)
         {
-            Status = DataSheetStatus.InProccess;
+            if (Status is DataSheetStatus.Completed or DataSheetStatus.Approved or DataSheetStatus.Released)
+                throw new InvalidOperationException("已完成/已审核/已发布的数据单不能通过保存回调修改状态");
+
+            Status = DataSheetStatus.InProgress;
 
             var now = DateTime.UtcNow;
 
@@ -298,10 +301,32 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.DataSheetConte
         }
 
         /// <summary>
+        /// 标记为已计算（自动计算成功落盘后调用）。
+        /// 只递增版本号与更新时间，不改变单据状态。
+        /// </summary>
+        public void MarkCalculated()
+        {
+            if (Status is DataSheetStatus.Completed or DataSheetStatus.Approved or DataSheetStatus.Released)
+                throw new InvalidOperationException("已完成/已审核/已发布的数据单不能重新计算");
+
+            var now = DateTime.UtcNow;
+
+            // ★ UpdateTime 是 DateTime?，null 时直接赋值
+            if (UpdateTime.HasValue && now <= UpdateTime.Value)
+                now = UpdateTime.Value.AddTicks(1);
+
+            UpdateTime = now;
+            EditorVersion += 1;
+        }
+
+        /// <summary>
         /// 标记为处理完成
         /// </summary>
-        public void MarkDone() 
+        public void MarkDone()
         {
+            if (Status != DataSheetStatus.InProgress)
+                throw new InvalidOperationException($"只有进行中的数据单才能标记完成，当前状态: {Status}");
+
             Status = DataSheetStatus.Completed;
 
             var now = DateTime.UtcNow;
@@ -318,11 +343,42 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.DataSheetConte
         }
 
         /// <summary>
-        /// 标记为已审核
+        /// 撤回已完成状态，回到进行中（仅 Completed 允许撤回）。
+        /// 递增版本号与更新时间，并注册 DataSheetReopenedEvent 以便回退 ChecklistItem 状态。
         /// </summary>
-        public void MarkApproved() 
+        public void Reopen()
         {
+            if (Status is DataSheetStatus.Approved or DataSheetStatus.Released)
+                throw new InvalidOperationException("已审核/已发布的数据单不能撤回");
+
+            if (Status != DataSheetStatus.Completed)
+                throw new InvalidOperationException("只有已完成的数据单才能撤回");
+
+            Status = DataSheetStatus.InProgress;
+
+            var now = DateTime.UtcNow;
+
+            // ★ UpdateTime 是 DateTime?，null 时直接赋值
+            if (UpdateTime.HasValue && now <= UpdateTime.Value)
+                now = UpdateTime.Value.AddTicks(1);
+
+            UpdateTime = now;
+            EditorVersion += 1;
+
+            new DataSheetReopenedEvent(Id, CheckListId, TestItemId, UpdateTime!.Value, EditorVersion).Register();
+        }
+
+        /// <summary>
+        /// 标记为已审核：只允许 Completed → Approved。
+        /// </summary>
+        public void MarkApproved()
+        {
+            if (Status != DataSheetStatus.Completed)
+                throw new InvalidOperationException("只有已完成的数据单才能批准");
+
             Status = DataSheetStatus.Approved;
+            ErrorMessage = null;
+
             var now = DateTime.UtcNow;
 
             // ★ UpdateTime 是 DateTime?，null 时直接赋值
@@ -333,6 +389,47 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.DataSheetConte
             EditorVersion += 1;
 
             new DataSheetApprovedEvent(Id, CheckListId, TestItemId, UpdateTime!.Value, EditorVersion).Register();
+        }
+
+        /// <summary>
+        /// 标记为已发布：只允许 Approved → Released。
+        /// </summary>
+        public void MarkReleased()
+        {
+            if (Status != DataSheetStatus.Approved)
+                throw new InvalidOperationException("只有已批准的数据单才能发布");
+
+            Status = DataSheetStatus.Released;
+            ErrorMessage = null;
+
+            var now = DateTime.UtcNow;
+
+            if (UpdateTime.HasValue && now <= UpdateTime.Value)
+                now = UpdateTime.Value.AddTicks(1);
+
+            UpdateTime = now;
+            EditorVersion += 1;
+        }
+
+        /// <summary>
+        /// 标记为已拒绝：任意状态均可拒绝，必须提供拒绝原因。
+        /// 原因暂存于 ErrorMessage（该列当前同时承担 Failed 错误信息与 Rejected 原因）。
+        /// </summary>
+        public void MarkRejected(string reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+                throw new ArgumentException("拒绝原因不能为空", nameof(reason));
+
+            Status = DataSheetStatus.Rejected;
+            ErrorMessage = reason.Trim();
+
+            var now = DateTime.UtcNow;
+
+            if (UpdateTime.HasValue && now <= UpdateTime.Value)
+                now = UpdateTime.Value.AddTicks(1);
+
+            UpdateTime = now;
+            EditorVersion += 1;
         }
     }
 }

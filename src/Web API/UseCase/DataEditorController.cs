@@ -40,13 +40,61 @@ namespace NX_lims_Softlines_Command_System.src.Web_API.UseCase
         }
 
         /// <summary>
+        /// 按报告号查询数据单列表（供 DataEditor Select 按钮使用）。
+        /// </summary>
+        [HttpGet("get-by-report/{reportNo}")]
+        public async Task<Result<List<DataSheetResponseDto>>> GetByReportNo(string reportNo, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(reportNo))
+                return Result<List<DataSheetResponseDto>>.Fail("报告号不能为空");
+
+            return await _dataSheetQueryService.GetDataSheetByReportNumber(reportNo, ct);
+        }
+
+        /// <summary>
+        /// 进入 Checklist 时批量开始：将 Created 状态的数据单流转为 InProgress，并返回最新列表。
+        /// </summary>
+        [HttpPost("start/{checkListId}")]
+        public async Task<Result<List<DataSheetResponseDto>>> Start(Guid checkListId, CancellationToken ct)
+        {
+            if (checkListId == Guid.Empty)
+                return Result<List<DataSheetResponseDto>>.Fail("checkListId 无效");
+
+            return await _dataSheetService.StartAsync(checkListId, ct);
+        }
+
+        /// <summary>
+        /// 撤回 Done：Completed → InProgress。
+        /// </summary>
+        [HttpPost("reopen/{datasheetId}")]
+        public async Task<Result> Reopen(Guid datasheetId, CancellationToken ct)
+        {
+            if (datasheetId == Guid.Empty)
+                return Result.Fail("datasheetId 无效");
+
+            return await _dataSheetService.ReopenAsync(datasheetId, ct);
+        }
+
+        /// <summary>
+        /// 触发数据单自动计算。计算完成后原 docx 已被覆盖更新。
+        /// </summary>
+        [HttpPost("calculate")]
+        public async Task<Result> Calculate([FromBody] CalculateDataSheetDto? dto, CancellationToken ct)
+        {
+            if (dto == null || !Guid.TryParse(dto.DatasheetId, out var datasheetId) || datasheetId == Guid.Empty)
+                return Result.Fail("datasheetId 无效");
+
+            return await _dataSheetService.CalculateAsync(datasheetId, ct);
+        }
+
+        /// <summary>
         /// 标记为已完成
         /// </summary>
         /// <param name="dataSheetId"></param>
         /// <param name="ct"></param>
         /// <returns></returns>
         [HttpPost("mark-done/{datasheetId}")]
-        public async Task<Result> MarkDone(Guid datasheetId, CancellationToken ct) 
+        public async Task<Result> MarkDone(Guid datasheetId, CancellationToken ct)
         {
             var result = await _dataSheetService.MarkDone(datasheetId, ct);
 

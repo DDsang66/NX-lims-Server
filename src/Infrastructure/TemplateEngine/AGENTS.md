@@ -270,15 +270,12 @@ Regex.Replace(template, @"\{([^{}]+)\}", match => { ... })
 
 ## 3. 约定与实现的四个断层
 
-### 3.1 `Sample_result_*` 只校验、永不填充
+### 3.1 `Sample_result_*` 生成时不填，DIM_001 Calculate 后补填
 
 `WordTemplateValidator.cs:110-114` 要求 `Sample_result_1..N` 必须存在，
-但 `DataSheetFillingEngine.BuildBookmarkValues` **没有任何写入 `Sample_result_*` 的逻辑**。
-→ 这类书签是"必须埋、埋了永远空白"。
-
-**处置建议（二选一，需业务确认）**：
-- 若确无数据来源 → 从校验器移除该检查，并把 `SampleResultAreaCount` 标为保留字段；
-- 若本应填充 → 在 `DataSheetModel` 补 `SampleResultMap`，由 `DataSheetModelGenerator` 生成。
+`DataSheetFillingEngine.BuildBookmarkValues` 仍没有写入 `Sample_result_*` 的逻辑（模板生成阶段留空）。
+DIM_001 在用户编辑保存后通过 Calculate 的 `Dim001DocxAdapter` 写回：`Sample_result_n` 填对应样本名，
+汇总表经向/纬向行按第 n 列填平均值。其余检测项如需填充仍待各自计算方案补 `SampleResultMap` 或计算适配器。
 
 ### 3.2 `SheetCount` / `DataAreaCount` 算了但没用
 

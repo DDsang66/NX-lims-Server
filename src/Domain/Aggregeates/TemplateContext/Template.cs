@@ -63,6 +63,12 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.TemplateContex
         public int Version { get; private set; } = 1;
 
         /// <summary>
+        /// 该模板绑定的自动计算方案标识（如 DIM_001）；为空时由策略按 TestItemId 兜底匹配。
+        /// 数据库列 calculation_mode。
+        /// </summary>
+        public string? CalculationMode { get; private set; }
+
+        /// <summary>
         /// 变更时间
         /// </summary>
         public DateTime UpdateAt { get; private set; } = DateTime.Now;
@@ -82,7 +88,8 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.TemplateContex
             TemplateIndex? templateIndex,
             TemplateStructure? templateStructure,
             IEnumerable<TestConditionTextTemplate>? testConditionTextTemplates = null,
-            DateTime? now = null)
+            DateTime? now = null,
+            string? calculationMode = null)
         {
             // 1. 参数校验
             if (id == null)
@@ -110,6 +117,7 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.TemplateContex
                 BusinessCategory = SanitizeSegment(businessCategory, nameof(businessCategory)),
                 TemplateIndex = templateIndex ?? TemplateIndex.Empty(),
                 TemplateStructure = templateStructure,
+                CalculationMode = NormalizeCalculationMode(calculationMode),
                 UpdateAt = createdAt
             };
 
@@ -142,7 +150,8 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.TemplateContex
             TemplateStructure templateStructure,
             int version,
             DateTime updateAt,
-            IEnumerable<TestConditionTextTemplate>? testConditionTextTemplates = null)
+            IEnumerable<TestConditionTextTemplate>? testConditionTextTemplates = null,
+            string? calculationMode = null)
         {
             if (id == null)
                 throw new ArgumentNullException(nameof(id));
@@ -159,7 +168,8 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.TemplateContex
                 TemplateIndex = templateIndex ?? TemplateIndex.Empty(),
                 TemplateStructure = templateStructure,
                 Version = version,
-                UpdateAt = updateAt
+                UpdateAt = updateAt,
+                CalculationMode = NormalizeCalculationMode(calculationMode)
             };
 
             if (testConditionTextTemplates != null)
@@ -347,6 +357,18 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Aggregeates.TemplateContex
         /// </summary>
         /// <returns></returns>
         public string GetTemplateUrl() => TemplateUrl;
+
+        /// <summary>
+        /// 更新模板绑定的计算方案标识；传空表示解绑（回退按 TestItemId 匹配）。
+        /// </summary>
+        public void UpdateCalculationMode(string? calculationMode)
+        {
+            CalculationMode = NormalizeCalculationMode(calculationMode);
+            UpdateAt = DateTime.Now;
+        }
+
+        private static string? NormalizeCalculationMode(string? calculationMode)
+            => string.IsNullOrWhiteSpace(calculationMode) ? null : calculationMode.Trim();
 
         /// <summary>
         /// 重新生成 TemplateUrl（重传模板文件、或文件名规则变化时调用）。

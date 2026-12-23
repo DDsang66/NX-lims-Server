@@ -21,11 +21,30 @@ checklist docx 的生成编排。业务规则不写在这里——纯计算在�
 | `CheckListAppService.cs` | 应用服务（`IScopedDependency`） | 对外入口：参数计算、清单查询、checklist docx 生成编排 |
 | `CheckListTestParamResolver.cs` | 应用服务（`IScopedDependency`） | checklist 侧 testParam 补齐：查条件池 → 分包合成 testcondition → 回写 DTO |
 | `DimensionalStabilityAppendixResolver.cs` | 应用服务（`IScopedDependency`） | DIM_001 洗后尺寸附表：按 State 选表、合并测点展开、拼书签字典、容量校验 |
+| `CheckListStatusSyncService.cs` | 应用服务（`IScopedDependency`） | DataSheet → ChecklistItem → CheckList 状态联级同步（全部 Rejected/Approved/Completed 才变更，混合态回退 InProgress） |
 
 对应契约：
 - `src\Application\Interface\ICheckListAppService.cs`
 - `src\Application\Interface\ICheckListTestParamResolver.cs`（本次新增）
 - `src\Application\Service\CheckListContext\IDimensionalStabilityAppendixResolver.cs`（本次新增）
+- `src\Application\Interface\ICheckListStatusSyncService.cs`（新增）
+
+### 2.1 `CheckListStatusSyncService`（状态联级同步）
+
+`SyncFromDataSheetsAsync(CheckListId, string testItemId, CancellationToken)`：
+按该 TestItem 下全部 DataSheet 状态汇总推导 ChecklistItem 状态，并通过 `CheckList.RecalculateStatus()` 联动 CheckList：
+
+| DataSheet 汇总状态 | ChecklistItem |
+|---|---|
+| 全部 Rejected | Rejected |
+| 全部 Released | Released |
+| 全部 Approved/Released | Approved |
+| 全部 Completed/Approved/Released | Completed |
+| 其他混合态 | InProgress（回退） |
+
+- 调用方：`DataSheetService` 的 MarkDone / Reopen / Approve / Release / Reject 操作后**同步调用**；
+- `DataSheetCompletedEventHandler` / `DataSheetApprovedEventHandler` / `DataSheetReopenedEventHandler` 也统一委托本服务，保证事件乱序时仍按当前真相重算；
+- Reject reason 暂存于 `DataSheet.ErrorMessage`（未新增数据库列）。
 
 ---
 
@@ -183,6 +202,8 @@ checklist docx 的生成编排。业务规则不写在这里——纯计算在�
 | `bc627f0` | **对齐 bug 修复**：原按 `dto.TestItem == TestItemId.Value` 精确匹配，但前端回传的是展示名称，导致必现失败。改为三级降级：ID 精确 → 名称包含（`NameEn`/`NameChn`，含反向包含）→ `Samples` 集合消歧；均失败抛 `TC007`（禁止位置盲配）。名称字典按需惰性加载（全部按 ID 命中时不查库）。 |
 | `bc627f0` | **CuttingMethod 去重生效**：原实现只按换行拆（而实际数据是 `; ` 分隔），导致相同值重复三遍；改为按行 + `;` 双拆后去重，并按原形态回拼。 |
 | `bc627f0` | 文件由 `README.md` 更名为 `AGENTS.md`：避免与项目根 README 混淆，且复数形式可被主流 AI 编码工具自动发现并挂载为目录上下文。内容未变更。 |
+| `bc627f0` | 新增 `CheckListStatusSyncService`：DataSheet 状态联级同步 ChecklistItem / CheckList（全部 Rejected/Released/Approved/Completed 才变更，混合态回退 InProgress）；三个 DataSheet 事件 Handler 改为统一委托该服务。 |
+| `bc627f0` | **状态枚举对齐（方案A）**：`CheckListStatus` 去除 `Validated`，改为与 DataSheet 生命周期同名同值：`Created=1, InProgress=2, Rejected=3, Completed=4, Released=5, Approved=9`；CheckList / CheckListItem 联级规则同步支持 Approved/Released；配套 SQL：`MigrateCheckListStatusToUnified.sql`。 |
 | `ffa16de` | `ProcessParameterCutting` 新增提取 `Remark`：从 `Parameter` 的 `values` 中读出、以 `Remark=xxx` 追加进 `CuttingMethod`（组内顺序 `SpecimenArea → SpecimenNum → Remark`，多测点组以 `"; "` 连接），并从 `Parameter` 中移除该键；成组判空条件同步扩展为三字段任一非空。仅作用于 `GetCheckListAsync` 展示链路。 |
 | `9ca5e4d` | 新增 `IDimensionalStabilityAppendixResolver` / `DimensionalStabilityAppendixResolver`：DIM_001（Determination of Dimensional Stability Change in Washing）在 checklist 中按 `ConditionPool.Conditions["State"]` 选择洗后尺寸附表（Fabric / Garment）并填入测点与洗涤次数。`CheckListAppService` 依赖增至 9 个，在调用 Adapter 前算出 `AppendixBookmarkResult` 并透传；`AppendixBookmarkResult` 置于 `Domain.Contract.Util` 避免反向依赖。 |
 | `9ca5e4d` | **书签按区块区分**：`Sample_data_{n}` / `After_wash_data_{n}` 改为按 State 选前缀 `_fabric_` / `_garment_`。原因：checklist 模板中两个区块并存，共用同名书签会被 `BookmarkReplacer` 一起填成同一份值。datasheet 侧 `BuildBookmarkMap` 保持无前缀，**两边刻意不同**。 |

@@ -22,9 +22,10 @@
 |---|---|---|
 | `Controllers\UserAuthController.cs` | `api/v1/auth` | **新增**：登录、刷新、注册、管理员重置密码、自助改密 |
 | `AbrasionResistanceReportController.cs` | `api/...` | 耐磨报表 |
-| `CheckListController.cs` | `api/...` | 检测单 |
+| `CheckListController.cs` | `api/...` | 检测单；含 `approve` / `release` / `reject`（操作 item 下全部 DataSheet 并联动状态） |
 | `ConditionPoolController.cs` | `api/...` | 条件池 |
 | `DataSheetController.cs` | `api/...` | 数据单 |
+| `UseCase\DataEditorController.cs` | `api/DataEditor` | 数据单编辑器：`get/{checklistId}`、`get-by-report/{reportNo}`、`calculate`、`mark-done`、`start/{checkListId}`、`reopen/{datasheetId}`、`onlyoffice/callback`、下载 |
 | `EnumController.cs` | `api/...` | 枚举字典 |
 | `FiberAnalysisController.cs` | `api/...` | 纤维分析 |
 | `MenuController.cs` | `api/...` | 菜单 |
@@ -92,6 +93,7 @@
 | 变更 | 说明 |
 |---|---|
 | 新增 `UserAuthController` | 5 个认证端点，路由 `api/v1/auth`；`AuthException → ProblemDetails` 统一映射；临时密码仅单次响应返回 |
+| 对齐 DataEditor / CheckList 端点 | 补充 DataEditorController（calculate/start/reopen/get-by-report）与 CheckListController（approve/release/reject）路由说明 |
 
 ---
 

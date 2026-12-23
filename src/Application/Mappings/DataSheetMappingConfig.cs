@@ -2,6 +2,7 @@
 using NX_lims_Softlines_Command_System.src.Application.Contract.DTOs.ConditionPoolContext;
 using NX_lims_Softlines_Command_System.src.Application.Contract.DTOs.DataSheetConetxt;
 using NX_lims_Softlines_Command_System.src.Domain.Aggregeates.DataSheetContext;
+using NX_lims_Softlines_Command_System.src.Domain.Aggregeates.DataSheetContext.Enums;
 
 namespace NX_lims_Softlines_Command_System.src.Application.Mappings
 {
@@ -36,9 +37,21 @@ namespace NX_lims_Softlines_Command_System.src.Application.Mappings
 
                     // 处理可空时间类型：如果 UpdateTime 为 null，则赋默认值
                     // 你也可以根据业务需求改为 DateTime.UtcNow 或其他逻辑
-                    UpdateTime = src.UpdateTime ?? default
-                }); 
+                    UpdateTime = src.UpdateTime ?? default,
+
+                    Status = MapStatus(src.Status)
+                });
         }
+
+        /// <summary>
+        /// 把领域状态映射为 DataEditor 前端使用的三态：Pending / InProgress / Done。
+        /// </summary>
+        private static string MapStatus(DataSheetStatus status) => status switch
+        {
+            DataSheetStatus.InProgress => "InProgress",
+            DataSheetStatus.Completed or DataSheetStatus.Approved or DataSheetStatus.Released => "Done",
+            _ => "Pending"
+        };
         private static string BuildDownloadUrl(string? rawUrl, int editorVersion)
         {
             if (string.IsNullOrWhiteSpace(rawUrl)) return string.Empty;

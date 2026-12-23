@@ -62,6 +62,8 @@ MergeLabScheduleDto.SelectedDataSheets
 
 合并层只按值执行，不做业务判断；「哪些文档要继承、哪些不要」完全由上层决定。
 
+> **封面/目录填充**：合并完成后由 `IDataSheetCoverIndexFiller` 原地填写 `DataSheet_Cover.docx` 抛出的合并文件——封面 `ReportNumber` 取请求 `ReportNumber`，`Date` 取合并当天 `yyyy-MM-dd`；第二页 Index 目录按 `SelectedDataSheets` 顺序写入「序号 | 子文档首个标题」。
+
 > **附带效果**：继承模式下还会额外删除该份文档正文第一个表格的前 3 行（`DocxMergeOptions.TrimLeadingTableRows = 3`），用于去掉与前一节重复的报告号表头。该行为由调用点固定配置，**前端无需传参**。无表格或行数不足时只记 WARN 日志、不阻断合并。
 
 ### 业务默认值写在调用点

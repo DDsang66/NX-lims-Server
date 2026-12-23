@@ -56,11 +56,11 @@ namespace NX_lims_Softlines_Command_System.src.Domain.Events
         public static IDomainEvent FromPayload(OutboxPayload payload)
         {
             var data = JsonSerializer.Deserialize<DataShape>(payload.Data)
-                ?? throw new InvalidOperationException("DataSheetCompletedEvent.Data 解析失败");
+                ?? throw new InvalidOperationException("DataSheetApprovedEvent.Data 解析失败");
 
             var id = new DataSheetId(Guid.Parse(payload.AggregateRootId));
 
-            return new DataSheetCompletedEvent(
+            return new DataSheetApprovedEvent(
                 id,
                 data.CheckListId,
                 data.TestItemId,

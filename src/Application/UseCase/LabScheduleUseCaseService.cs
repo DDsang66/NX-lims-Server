@@ -19,6 +19,7 @@ namespace NX_lims_Softlines_Command_System.src.Application.UseCase
         private readonly ICheckListAppService _checkListAppService;
         private readonly IWebHostEnvironment _env;
         private readonly IDocxMergeService _docxMergeService;
+        private readonly IDataSheetCoverIndexFiller _coverIndexFiller;
         private readonly IFileStorageService _fileStorageService;
         private readonly dbContext _db;
 
@@ -26,12 +27,14 @@ namespace NX_lims_Softlines_Command_System.src.Application.UseCase
             ICheckListAppService checkListAppService,
             IWebHostEnvironment env,
             IDocxMergeService docxMergerService,
+            IDataSheetCoverIndexFiller coverIndexFiller,
             IFileStorageService fileStorageService,
             dbContext db)
         {
             _db = db;
             _env = env;
             _docxMergeService = docxMergerService;
+            _coverIndexFiller = coverIndexFiller;
             _fileStorageService = fileStorageService;
             _checkListAppService = checkListAppService;
         }
@@ -258,10 +261,13 @@ namespace NX_lims_Softlines_Command_System.src.Application.UseCase
                     InheritPreviousSection = s.InheritPreviousSection
                 }).ToList();
 
+            var outputPath = Path.Combine(
+                _env.WebRootPath, "DocxModel", "SaveDocx", "DataSheet", dto.ReportNumber, fileName);
+
             await  _docxMergeService.MergeAsync(
                 Path.Combine(_env.WebRootPath, "DocxModel", "Development", "DataSheet_Cover.docx"),
-                sections, 
-                Path.Combine(_env.WebRootPath, "DocxModel", "SaveDocx", "DataSheet", dto.ReportNumber, fileName),
+                sections,
+                outputPath,
                 new DocxMergeOptions
                 {
                     // 业务默认：不继承前一节 —— 每份 DataSheet 保留自己的页眉页脚并另起一页。
@@ -272,6 +278,13 @@ namespace NX_lims_Softlines_Command_System.src.Application.UseCase
                     // 非继承模式下本项不生效（各份独立成页，表头必须保留）。
                     TrimLeadingTableRows = 3
                 },ct);
+
+            // 填写封面单号/日期，并按合并顺序动态生成第二页 Index 目录
+            _coverIndexFiller.Fill(
+                outputPath,
+                dto.ReportNumber,
+                DateTime.Now,
+                sections.Select(s => s.FilePath).ToList());
 
             var urlResponse = new DocxUrlResponseDto
             {
