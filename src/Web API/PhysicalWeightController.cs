@@ -11,8 +11,18 @@ namespace NX_lims_Softlines_Command_System.src.Web_API;
 public class PhysicalWeightController : ControllerBase
 {
     private readonly IPhysicalWeightRecordService _svc;
+    private readonly IPhysicalWeightSystemOrderService _systemOrderSvc;
 
-    public PhysicalWeightController(IPhysicalWeightRecordService svc) { _svc = svc; }
+    public PhysicalWeightController(IPhysicalWeightRecordService svc, IPhysicalWeightSystemOrderService systemOrderSvc)
+    {
+        _svc = svc;
+        _systemOrderSvc = systemOrderSvc;
+    }
+
+    /// <summary>系统单下拉列表 — 新审单已审完（InProgress）且含克重/条重检测项的清单</summary>
+    [HttpGet("system-orders")]
+    public Task<Result<List<PhysicalWeightSystemOrderDto>>> GetSystemOrders(CancellationToken ct)
+        => _systemOrderSvc.GetSystemOrdersAsync(ct);
 
     /// <summary>批量保存称重记录</summary>
     [HttpPost]
