@@ -19,6 +19,7 @@ using NX_lims_Softlines_Command_System.Infrastructure.Tool;
 using NX_lims_Softlines_Command_System.src.Application;
 using NX_lims_Softlines_Command_System.src.Application.Interface.WashLabel;
 using NX_lims_Softlines_Command_System.src.Application.Service.DataSheetContext;
+using NX_lims_Softlines_Command_System.src.Application.Service.ParamEngineAdapter;
 using NX_lims_Softlines_Command_System.src.Application.Service.FieldHandlerResolverContext;
 using NX_lims_Softlines_Command_System.src.Domain;
 using NX_lims_Softlines_Command_System.src.Domain.Contract.Service.Engine;
@@ -45,6 +46,10 @@ namespace NX_lims_Softlines_Command_System
                 ApplicationAssemblyMarker.Assembly,
                 InfrastructureAssemblyMarker.Assembly,
                 DomainAssemblyMarker.Assembly);
+
+            // ODM-NX ParamEngine 独立计算模块：注册核心运行时、校验器、遥测桥与默认规则集 provider。
+            // 宿主如需替换规则集来源，可在本调用前注册自己的 IParamRuleSetProvider。
+            builder.Services.AddParamEngineCoreAdapter(builder.Configuration);
 
             TypeAdapterConfig.GlobalSettings.Scan(typeof(Program).Assembly);
 
