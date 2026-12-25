@@ -1,0 +1,546 @@
+{
+  "version": "1.0.0",
+  "schemaVersion": "1.0",
+  "rules": [
+    {
+      "ruleId": "R-FIBER-001",
+      "priority": 10,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "FiberDominantType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Synthetic"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "FiberContent.Polyester"
+            },
+            "operator": "GreaterThanOrEqual",
+            "right": {
+              "$type": "literal",
+              "value": 50
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "FiberType",
+          "value": {
+            "$type": "literal",
+            "value": "Synthetic"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-BUYER-001",
+      "priority": 20,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "BuyerSpecified"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": true
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "BuyerCode",
+          "value": {
+            "$type": "field",
+            "path": "BuyerCode"
+          },
+          "isRequired": true
+        }
+      ]
+    },
+    {
+      "ruleId": "R-SHRINK-001",
+      "priority": 30,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "function",
+          "name": "abs",
+          "arguments": [
+            {
+              "$type": "field",
+              "path": "Shrinkage"
+            }
+          ]
+        },
+        "operator": "LessThanOrEqual",
+        "right": {
+          "$type": "literal",
+          "value": 3
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "ShrinkageResult",
+          "value": {
+            "$type": "literal",
+            "value": "Pass"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-FIBER-COUNT-001",
+      "priority": 40,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "count",
+          "collection": {
+            "$type": "field",
+            "path": "FiberList"
+          },
+          "itemVariable": "item",
+          "predicate": {
+            "$type": "in",
+            "value": {
+              "$type": "variable",
+              "name": "item"
+            },
+            "values": [
+              {
+                "$type": "literal",
+                "value": "Cashmere"
+              },
+              {
+                "$type": "literal",
+                "value": "Alpaca"
+              },
+              {
+                "$type": "literal",
+                "value": "Wool"
+              },
+              {
+                "$type": "literal",
+                "value": "Silk"
+              }
+            ]
+          }
+        },
+        "operator": "GreaterThan",
+        "right": {
+          "$type": "literal",
+          "value": 0
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "AnimalFibrePresent",
+          "value": {
+            "$type": "literal",
+            "value": "Yes"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-FALLBACK-001",
+      "priority": 90,
+      "isActive": true,
+      "stopOnMatch": true,
+      "condition": {
+        "$type": "not",
+        "child": {
+          "$type": "exists",
+          "value": {
+            "$type": "field",
+            "path": "FiberDominantType"
+          }
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "FiberType",
+          "value": {
+            "$type": "literal",
+            "value": "Unknown"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-FEATURE-IF-001",
+      "priority": 50,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "FeatureMode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "if"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "ModeLabel",
+          "value": {
+            "$type": "if",
+            "condition": {
+              "$type": "comparison",
+              "left": {
+                "$type": "field",
+                "path": "Score"
+              },
+              "operator": "GreaterThanOrEqual",
+              "right": {
+                "$type": "literal",
+                "value": 80
+              }
+            },
+            "then": {
+              "$type": "literal",
+              "value": "High"
+            },
+            "else": {
+              "$type": "literal",
+              "value": "Low"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-FEATURE-BETWEEN-001",
+      "priority": 60,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "between",
+            "value": {
+              "$type": "field",
+              "path": "Moisture"
+            },
+            "lower": {
+              "$type": "literal",
+              "value": 4
+            },
+            "upper": {
+              "$type": "literal",
+              "value": 8
+            },
+            "includeLower": true,
+            "includeUpper": false
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": 25
+            },
+            "tolerance": 0.5
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "MoistureBand",
+          "value": {
+            "$type": "literal",
+            "value": "Normal"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-FEATURE-DATE-001",
+      "priority": 70,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "exists",
+            "value": {
+              "$type": "field",
+              "path": "BaseDate"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "function",
+              "name": "datediff",
+              "arguments": [
+                {
+                  "$type": "field",
+                  "path": "ExpiryDate"
+                },
+                {
+                  "$type": "field",
+                  "path": "BaseDate"
+                },
+                {
+                  "$type": "literal",
+                  "value": "days"
+                }
+              ]
+            },
+            "operator": "LessThanOrEqual",
+            "right": {
+              "$type": "literal",
+              "value": 30
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "NextReview",
+          "value": {
+            "$type": "function",
+            "name": "formatdate",
+            "arguments": [
+              {
+                "$type": "function",
+                "name": "dateadd",
+                "arguments": [
+                  {
+                    "$type": "field",
+                    "path": "BaseDate"
+                  },
+                  {
+                    "$type": "literal",
+                    "value": 30
+                  },
+                  {
+                    "$type": "literal",
+                    "value": "days"
+                  }
+                ]
+              },
+              {
+                "$type": "literal",
+                "value": "yyyy-MM-dd"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-FEATURE-LET-001",
+      "priority": 80,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "let",
+        "name": "limit",
+        "value": {
+          "$type": "literal",
+          "value": 50
+        },
+        "body": {
+          "$type": "comparison",
+          "left": {
+            "$type": "field",
+            "path": "LetScore"
+          },
+          "operator": "GreaterThanOrEqual",
+          "right": {
+            "$type": "variable",
+            "name": "limit"
+          }
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "ScoreBand",
+          "value": {
+            "$type": "literal",
+            "value": "Pass"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-FEATURE-COLLECTION-001",
+      "priority": 85,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "FeatureMode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "collections"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "FilteredJoin",
+          "value": {
+            "$type": "function",
+            "name": "join",
+            "arguments": [
+              {
+                "$type": "function",
+                "name": "distinct",
+                "arguments": [
+                  {
+                    "$type": "filter",
+                    "collection": {
+                      "$type": "field",
+                      "path": "Tags"
+                    },
+                    "itemVariable": "t",
+                    "predicate": {
+                      "$type": "comparison",
+                      "left": {
+                        "$type": "variable",
+                        "name": "t"
+                      },
+                      "operator": "NotEqual",
+                      "right": {
+                        "$type": "literal",
+                        "value": "skip"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "$type": "literal",
+                "value": ","
+              }
+            ]
+          }
+        },
+        {
+          "targetParameter": "MappedIndex",
+          "value": {
+            "$type": "index",
+            "collection": {
+              "$type": "map",
+              "collection": {
+                "$type": "field",
+                "path": "Scores"
+              },
+              "itemVariable": "s",
+              "body": {
+                "$type": "arithmetic",
+                "operator": "Multiply",
+                "left": {
+                  "$type": "variable",
+                  "name": "s"
+                },
+                "right": {
+                  "$type": "literal",
+                  "value": 2
+                }
+              }
+            },
+            "index": {
+              "$type": "literal",
+              "value": 1
+            }
+          }
+        },
+        {
+          "targetParameter": "CodeExtract",
+          "value": {
+            "$type": "function",
+            "name": "regexextract",
+            "arguments": [
+              {
+                "$type": "field",
+                "path": "StandardCode"
+              },
+              {
+                "$type": "literal",
+                "value": "^ISO\\s+(\\d+)-([A-Z]\\d+)$"
+              },
+              {
+                "$type": "literal",
+                "value": 2
+              }
+            ]
+          }
+        },
+        {
+          "targetParameter": "SwitchLabel",
+          "value": {
+            "$type": "switch",
+            "discriminant": {
+              "$type": "field",
+              "path": "TierCode"
+            },
+            "cases": [
+              {
+                "when": {
+                  "$type": "literal",
+                  "value": "A"
+                },
+                "then": {
+                  "$type": "literal",
+                  "value": "Alpha"
+                }
+              },
+              {
+                "when": {
+                  "$type": "literal",
+                  "value": "B"
+                },
+                "then": {
+                  "$type": "literal",
+                  "value": "Beta"
+                }
+              }
+            ],
+            "default": {
+              "$type": "literal",
+              "value": "Other"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

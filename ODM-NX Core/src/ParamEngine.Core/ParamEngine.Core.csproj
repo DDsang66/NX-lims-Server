@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>OdmNx.ParamEngine.Core</RootNamespace>
+    <AssemblyName>OdmNx.ParamEngine.Core</AssemblyName>
+  </PropertyGroup>
+
+</Project>

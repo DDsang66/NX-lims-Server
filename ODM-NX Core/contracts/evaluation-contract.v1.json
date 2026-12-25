@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odm-nx.local/param-engine/evaluation-contract.v1.schema.json",
+  "title": "ParamEngine Evaluation Exchange Contract v1",
+  "description": "Host-to-ParamEngine evaluation exchange contract (in-process DTOs and HTTP JSON mirror). Protocol semantics are defined in docs/04-integration-contract.md. Three independent version axes: contract version (this schema, v1), expression schemaVersion (rule-set JSON AST version, currently 1.0), and ruleSetVersion (immutable published snapshot identifier).",
+  "anyOf": [
+    { "$ref": "#/$defs/evaluationRequest" },
+    { "$ref": "#/$defs/evaluationResponse" },
+    { "$ref": "#/$defs/errorResponse" }
+  ],
+  "$defs": {
+    "value": {
+      "description": "Plain JSON value exchanged as condition input or parameter output. Input numbers and invariant decimal strings are both accepted for numeric comparisons; output numbers are JSON numbers, dates are ISO-8601 strings produced by date functions or DateTime serialization.",
+      "anyOf": [
+        { "type": "null" },
+        { "type": "string" },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "array", "items": { "$ref": "#/$defs/value" } },
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/value" } }
+      ]
+    },
+    "evaluationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["conditions"],
+      "properties": {
+        "testItemId": {
+          "type": "string",
+          "default": "",
+          "description": "Opaque host identifier used for audit/correlation only. ParamEngine does not use it to select or filter rules."
+        },
+        "standardIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Opaque host identifiers used for audit/correlation only."
+        },
+        "conditions": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/value" },
+          "description": "Condition dictionary keyed by field path. Dot notation accesses nested objects; key lookup is case-insensitive. Missing key and present JSON null are distinct (IsMissing vs IsNull)."
+        },
+        "buyerCode": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "Opaque host metadata only; not used for rule selection."
+        },
+        "isIndividualTraveler": {
+          "type": "boolean",
+          "default": false,
+          "description": "Opaque host metadata only."
+        },
+        "ruleSetVersion": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "Pinned published rule-set version. Null means the provider's currently active version; the host should persist the version echoed in the response for replay."
+        },
+        "traceLevel": {
+          "type": "string",
+          "enum": ["None", "Rules"],
+          "default": "Rules",
+          "description": "Rules returns rule-level RuleMatchTrace items (default). None returns an empty ruleTraces array while keeping parameter results identical."
+        }
+      }
+    },
+    "evaluationResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ruleSetVersion", "parameters", "ruleTraces"],
+      "properties": {
+        "ruleSetVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Actual published rule-set version that produced this result."
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/value" },
+          "description": "Generated parameters written by matched rules. Parameter names are case-insensitive in the in-process dictionary."
+        },
+        "ruleTraces": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ruleTrace" }
+        }
+      }
+    },
+    "ruleTrace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ruleId",
+        "paramName",
+        "priority",
+        "conditionResult",
+        "matched",
+        "assignedParameters",
+        "warnings",
+        "reasonCode"
+      ],
+      "properties": {
+        "ruleId": { "type": "string", "minLength": 1 },
+        "paramName": { "type": "string" },
+        "priority": { "type": "integer", "minimum": 0 },
+        "conditionResult": {
+          "type": "string",
+          "enum": ["False", "True", "Unknown"]
+        },
+        "matched": { "type": "boolean" },
+        "assignedParameters": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "warnings": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "reasonCode": {
+          "type": "string",
+          "enum": ["MATCHED", "NOT_MATCHED", "UNKNOWN", "RULE_EXECUTION_FAILED"],
+          "description": "Stable reason code for programmatic decisions; do not parse reason text."
+        },
+        "reason": {
+          "type": ["string", "null"],
+          "description": "Human-readable diagnostic text only."
+        }
+      }
+    },
+    "validationIssue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string" },
+        "ruleId": { "type": ["string", "null"] },
+        "path": { "type": ["string", "null"] }
+      }
+    },
+    "errorResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error"],
+      "properties": {
+        "error": { "$ref": "#/$defs/errorBody" }
+      }
+    },
+    "errorBody": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "REQUEST_INVALID",
+            "RULE_SET_NOT_FOUND",
+            "RULE_SET_VALIDATION_FAILED",
+            "EVALUATION_FAILED"
+          ]
+        },
+        "message": { "type": "string" },
+        "issues": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/validationIssue" },
+          "default": []
+        },
+        "traceId": {
+          "type": ["string", "null"],
+          "description": "Optional shell/correlation identifier for diagnostics."
+        }
+      }
+    }
+  }
+}

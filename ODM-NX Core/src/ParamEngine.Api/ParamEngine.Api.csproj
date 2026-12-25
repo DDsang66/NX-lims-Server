@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>OdmNx.ParamEngine.Api</RootNamespace>
+    <AssemblyName>OdmNx.ParamEngine.Api</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ParamEngine.Core\ParamEngine.Core.csproj" />
+    <ProjectReference Include="..\ParamEngine.Application\ParamEngine.Application.csproj" />
+    <ProjectReference Include="..\ParamEngine.Infrastructure\ParamEngine.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\fixtures\rules-regression\sample-ruleset.v1.json" Link="sample-ruleset.v1.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

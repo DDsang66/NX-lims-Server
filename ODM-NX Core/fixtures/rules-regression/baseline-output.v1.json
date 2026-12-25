@@ -1,0 +1,206 @@
+{
+  "description": "Golden cases for expression-tree v1 and runtime semantics. Extend with real NX-lims rules before implementation cut-over.",
+  "ruleSetFixture": "sample-ruleset.v1.json",
+  "cases": [
+    {
+      "caseId": "synthetic-polyester-60",
+      "request": {
+        "testItemId": "DIM_001",
+        "standardIds": [
+          "STD-001"
+        ],
+        "conditions": {
+          "FiberDominantType": "Synthetic",
+          "FiberContent": {
+            "Polyester": 60
+          },
+          "BuyerSpecified": true,
+          "BuyerCode": "Mango"
+        }
+      },
+      "expected": {
+        "parameters": {
+          "FiberType": "Synthetic",
+          "BuyerCode": "Mango"
+        },
+        "matchedRuleIds": [
+          "R-FIBER-001",
+          "R-BUYER-001"
+        ]
+      }
+    },
+    {
+      "caseId": "shrinkage-abs-within-tolerance",
+      "request": {
+        "testItemId": "DIM_001",
+        "standardIds": [],
+        "conditions": {
+          "FiberDominantType": "Cotton",
+          "Shrinkage": -2.5
+        }
+      },
+      "expected": {
+        "parameters": {
+          "ShrinkageResult": "Pass"
+        },
+        "matchedRuleIds": [
+          "R-SHRINK-001"
+        ]
+      }
+    },
+    {
+      "caseId": "fibre-list-count",
+      "request": {
+        "testItemId": "DIM_001",
+        "standardIds": [],
+        "conditions": {
+          "FiberDominantType": "Cotton",
+          "FiberList": [
+            "Cotton",
+            "Wool"
+          ]
+        }
+      },
+      "expected": {
+        "parameters": {
+          "AnimalFibrePresent": "Yes"
+        },
+        "matchedRuleIds": [
+          "R-FIBER-COUNT-001"
+        ]
+      }
+    },
+    {
+      "caseId": "missing-dominant-type",
+      "request": {
+        "testItemId": "DIM_001",
+        "standardIds": [],
+        "conditions": {
+          "BuyerSpecified": false
+        }
+      },
+      "expected": {
+        "parameters": {
+          "FiberType": "Unknown"
+        },
+        "matchedRuleIds": [
+          "R-FALLBACK-001"
+        ]
+      }
+    },
+    {
+      "caseId": "feature-if-expression",
+      "request": {
+        "testItemId": "DIM_001",
+        "standardIds": [],
+        "conditions": {
+          "FeatureMode": "if",
+          "Score": 85,
+          "FiberDominantType": "Cotton"
+        }
+      },
+      "expected": {
+        "parameters": {
+          "ModeLabel": "High"
+        },
+        "matchedRuleIds": [
+          "R-FEATURE-IF-001"
+        ]
+      }
+    },
+    {
+      "caseId": "feature-between-tolerance",
+      "request": {
+        "testItemId": "DIM_001",
+        "standardIds": [],
+        "conditions": {
+          "Moisture": 5,
+          "Temperature": 25.4,
+          "FiberDominantType": "Cotton"
+        }
+      },
+      "expected": {
+        "parameters": {
+          "MoistureBand": "Normal"
+        },
+        "matchedRuleIds": [
+          "R-FEATURE-BETWEEN-001"
+        ]
+      }
+    },
+    {
+      "caseId": "feature-date-functions",
+      "request": {
+        "testItemId": "DIM_001",
+        "standardIds": [],
+        "conditions": {
+          "BaseDate": "2026-01-01",
+          "ExpiryDate": "2026-01-20",
+          "FiberDominantType": "Cotton"
+        }
+      },
+      "expected": {
+        "parameters": {
+          "NextReview": "2026-01-31"
+        },
+        "matchedRuleIds": [
+          "R-FEATURE-DATE-001"
+        ]
+      }
+    },
+    {
+      "caseId": "feature-let-binding",
+      "request": {
+        "testItemId": "DIM_001",
+        "standardIds": [],
+        "conditions": {
+          "LetScore": 60,
+          "FiberDominantType": "Cotton"
+        }
+      },
+      "expected": {
+        "parameters": {
+          "ScoreBand": "Pass"
+        },
+        "matchedRuleIds": [
+          "R-FEATURE-LET-001"
+        ]
+      }
+    },
+    {
+      "caseId": "feature-collections-and-string-functions",
+      "request": {
+        "testItemId": "DIM_001",
+        "standardIds": [],
+        "conditions": {
+          "FiberDominantType": "Cotton",
+          "FeatureMode": "collections",
+          "Tags": [
+            "Cotton",
+            "Wool",
+            "skip",
+            "Cotton"
+          ],
+          "Scores": [
+            1,
+            2,
+            3
+          ],
+          "StandardCode": "ISO 105-C06",
+          "TierCode": "A"
+        }
+      },
+      "expected": {
+        "parameters": {
+          "FilteredJoin": "Cotton,Wool",
+          "MappedIndex": 4,
+          "CodeExtract": "C06",
+          "SwitchLabel": "Alpha"
+        },
+        "matchedRuleIds": [
+          "R-FEATURE-COLLECTION-001"
+        ]
+      }
+    }
+  ]
+}

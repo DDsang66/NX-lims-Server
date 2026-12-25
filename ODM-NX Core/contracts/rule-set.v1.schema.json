@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odm-nx.local/param-engine/rule-set.v1.schema.json",
+  "title": "ParamEngine Rule Set v1",
+  "description": "Published rule-set snapshot. Rule actions are kept separate from the condition expression tree.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "schemaVersion", "rules"],
+  "properties": {
+    "version": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "const": "1.0" },
+    "rules": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/rule" }
+    }
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ruleId", "priority", "condition", "actions"],
+      "properties": {
+        "ruleId": { "type": "string", "minLength": 1 },
+        "priority": { "type": "integer", "minimum": 1 },
+        "isActive": { "type": "boolean", "default": true },
+        "stopOnMatch": { "type": "boolean", "default": false },
+        "condition": {
+          "$ref": "https://odm-nx.local/param-engine/condition-tree.v1.schema.json"
+        },
+        "actions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/assignAction" }
+        }
+      }
+    },
+    "assignAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetParameter", "value"],
+      "properties": {
+        "targetParameter": { "type": "string", "minLength": 1 },
+        "value": {
+          "$ref": "https://odm-nx.local/param-engine/condition-tree.v1.schema.json#/$defs/valueExpression"
+        },
+        "isRequired": { "type": "boolean", "default": false },
+        "defaultValue": {}
+      }
+    }
+  }
+}
