@@ -1,0 +1,2435 @@
+{
+  "version": "1.0.0",
+  "schemaVersion": "1.0",
+  "rules": [
+    {
+      "ruleId": "R-6330-MACHINE-DEFAULT-A",
+      "priority": 10,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Buyer"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "/"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "MachineType",
+          "value": {
+            "$type": "literal",
+            "value": "Type A"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-MACHINE-GLORIA-B",
+      "priority": 20,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Buyer"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Gloria Jeans"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "MachineType",
+          "value": {
+            "$type": "literal",
+            "value": "Type B"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-MACHINE-OTHER-C",
+      "priority": 30,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Buyer"
+            },
+            "operator": "NotEqual",
+            "right": {
+              "$type": "literal",
+              "value": "/"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Buyer"
+            },
+            "operator": "NotEqual",
+            "right": {
+              "$type": "literal",
+              "value": "Gloria Jeans"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "MachineType",
+          "value": {
+            "$type": "literal",
+            "value": "Type C"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-DETERGENTS-A",
+      "priority": 40,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "ReferenceDetergents",
+          "value": {
+            "$type": "list",
+            "items": [
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 2"
+              },
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 3"
+              },
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 6"
+              },
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 7"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-DETERGENTS-B",
+      "priority": 50,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type B"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "ReferenceDetergents",
+          "value": {
+            "$type": "list",
+            "items": [
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 1"
+              },
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 2"
+              },
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 3"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-DETERGENTS-C",
+      "priority": 60,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type C"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "ReferenceDetergents",
+          "value": {
+            "$type": "list",
+            "items": [
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 4"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-DOSAGE-A-236",
+      "priority": 70,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "in",
+            "value": {
+              "$type": "field",
+              "path": "ReferenceDetergent"
+            },
+            "values": [
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 2"
+              },
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 3"
+              },
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 6"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "ReferenceDetergentsDosage",
+          "value": {
+            "$type": "literal",
+            "value": "20g"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-DOSAGE-A-7",
+      "priority": 80,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "ReferenceDetergent"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Reference Detergents 7"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "ReferenceDetergentsDosage",
+          "value": {
+            "$type": "literal",
+            "value": "47g"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-DOSAGE-B-1",
+      "priority": 90,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type B"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "ReferenceDetergent"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Reference Detergents 1"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "ReferenceDetergentsDosage",
+          "value": {
+            "$type": "literal",
+            "value": "66g"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-DOSAGE-B-23",
+      "priority": 100,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type B"
+            }
+          },
+          {
+            "$type": "in",
+            "value": {
+              "$type": "field",
+              "path": "ReferenceDetergent"
+            },
+            "values": [
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 2"
+              },
+              {
+                "$type": "literal",
+                "value": "Reference Detergents 3"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "ReferenceDetergentsDosage",
+          "value": {
+            "$type": "literal",
+            "value": "Appropriate"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-DOSAGE-C-4",
+      "priority": 110,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type C"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "ReferenceDetergent"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Reference Detergents 4"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "ReferenceDetergentsDosage",
+          "value": {
+            "$type": "literal",
+            "value": "1.33g/L"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WASH-LOAD",
+      "priority": 120,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "ISO 6330"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "WashLoad",
+          "value": {
+            "$type": "literal",
+            "value": "2kg"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-TEMP-A-95",
+      "priority": 130,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "95℃"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "literal",
+            "value": "92℃"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-TEMP-A-NORMAL-RANGE",
+      "priority": 140,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "in",
+            "value": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "values": [
+              {
+                "$type": "literal",
+                "value": "30℃"
+              },
+              {
+                "$type": "literal",
+                "value": "40℃"
+              },
+              {
+                "$type": "literal",
+                "value": "50℃"
+              },
+              {
+                "$type": "literal",
+                "value": "60℃"
+              },
+              {
+                "$type": "literal",
+                "value": "70℃"
+              }
+            ]
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "field",
+            "path": "Temperature"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-TEMP-B-30",
+      "priority": 150,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type B"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "literal",
+            "value": "27℃"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-TEMP-B-40",
+      "priority": 160,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type B"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "literal",
+            "value": "41℃"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-TEMP-B-50",
+      "priority": 170,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type B"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "50℃"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "literal",
+            "value": "49℃"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-TEMP-B-60",
+      "priority": 180,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type B"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "60℃"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "literal",
+            "value": "60℃"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-TEMP-C-30",
+      "priority": 190,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type C"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "literal",
+            "value": "30℃"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-TEMP-C-40",
+      "priority": 200,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type C"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "literal",
+            "value": "40℃"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-BALLAST-OTHER",
+      "priority": 210,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "FiberContent"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Other Fibres"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "BallastType",
+          "value": {
+            "$type": "literal",
+            "value": "Type III"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-BALLAST-CELL-GE51",
+      "priority": 220,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "FiberContent"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Cellulosic Fibres"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "CellulosicFibrePercent"
+            },
+            "operator": "GreaterThanOrEqual",
+            "right": {
+              "$type": "literal",
+              "value": 51
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "BallastType",
+          "value": {
+            "$type": "literal",
+            "value": "Type I"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-BALLAST-CELL-LT51",
+      "priority": 230,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "FiberContent"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Cellulosic Fibres"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "CellulosicFibrePercent"
+            },
+            "operator": "LessThan",
+            "right": {
+              "$type": "literal",
+              "value": 51
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "BallastType",
+          "value": {
+            "$type": "literal",
+            "value": "Type III"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WASH-CYCLE-DEFAULT",
+      "priority": 240,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Buyer"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "/"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingCycle",
+          "value": {
+            "$type": "literal",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WASH-CYCLE-BUYER",
+      "priority": 250,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Buyer"
+            },
+            "operator": "NotEqual",
+            "right": {
+              "$type": "literal",
+              "value": "/"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingCycle",
+          "value": {
+            "$type": "field",
+            "path": "BuyerWashingCycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-A-30-Normal",
+      "priority": 300,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "3N"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-A-30-Mild",
+      "priority": 310,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Mild"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "3M"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-A-30-Gentle",
+      "priority": 320,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Gentle"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "3G"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-A-30-Hand",
+      "priority": 330,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Hand"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "3H"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-A-30-HandwithoutSpin",
+      "priority": 340,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Hand without Spin"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "3HD"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-A-40-Normal",
+      "priority": 350,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "4N"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-A-50-Normal",
+      "priority": 360,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "50℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "5N"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-A-60-Normal",
+      "priority": 370,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "60℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "6N"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-A-70-Normal",
+      "priority": 380,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "70℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "7N"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-A-95-Normal",
+      "priority": 390,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type A"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "95℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "9N"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-B-30-Normal",
+      "priority": 400,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type B"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Cold Normal Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-B-40-Normal",
+      "priority": 410,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type B"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Warm Normal Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-B-50-Normal",
+      "priority": 420,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type B"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "50℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Hot Normal Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-B-60-Normal",
+      "priority": 430,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type B"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "60℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Very Hot Normal Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-C-30-Normal",
+      "priority": 440,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type C"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "3N"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-6330-WP-C-40-Normal",
+      "priority": 450,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 6330"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "MachineType"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Type C"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "4N"
+          }
+        }
+      ]
+    }
+  ]
+}

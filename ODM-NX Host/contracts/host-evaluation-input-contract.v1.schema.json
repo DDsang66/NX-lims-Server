@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odm-nx.local/host/evaluation-input-contract.v1.schema.json",
+  "title": "ODM-NX Host Evaluation Input Contract v1",
+  "description": "Read-only condition context input contract exported by Host. It describes fields needed by configured TestItem/Standard/Buyer policies and rule conditions; it is advisory metadata and does not impose runtime completeness validation on EvaluationRequest.Inputs.",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/successResponse" },
+    { "$ref": "#/$defs/errorResponse" }
+  ],
+  "$defs": {
+    "contractVersion": { "type": "string", "const": "1.0" },
+    "packageSelectionInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packageId"],
+      "properties": {
+        "packageId": { "type": "string", "minLength": 1 },
+        "lineId": { "type": ["string", "null"], "default": null }
+      }
+    },
+    "capabilitySelectionInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "providerReference"],
+      "properties": {
+        "capability": { "type": "string", "minLength": 1 },
+        "providerReference": { "type": "string", "minLength": 1 }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "testItemId"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "testItemId": { "type": "string", "minLength": 1 },
+        "standardIds": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "buyerId": { "type": ["string", "null"], "default": null },
+        "packageSelections": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/packageSelectionInput" }
+        },
+        "capabilitySelections": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/capabilitySelectionInput" }
+        }
+      }
+    },
+    "successResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "success", "data"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "success": { "const": true },
+        "data": { "$ref": "#/$defs/contract" }
+      }
+    },
+    "errorResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "success", "error"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "success": { "const": false },
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message", "details"],
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" },
+            "details": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "target": { "type": ["string", "null"] }
+      }
+    },
+    "fieldSource": {
+      "type": "string",
+      "enum": ["ExternalInput", "HostInjected", "PolicyDerived", "LayerOutput"]
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "source",
+        "required",
+        "conditionallyRequired",
+        "requirementGroups",
+        "usedBy",
+        "producedBy"
+      ],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "source": { "$ref": "#/$defs/fieldSource" },
+        "valueType": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["String", "Number", "Boolean", "Date", "List", "Object"]
+            },
+            { "type": "null" }
+          ]
+        },
+        "displayName": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "unit": { "type": ["string", "null"] },
+        "allowedValues": {
+          "anyOf": [
+            { "type": "array", "items": {} },
+            { "type": "null" }
+          ]
+        },
+        "precision": { "type": ["integer", "null"] },
+        "required": { "type": "boolean" },
+        "conditionallyRequired": { "type": "boolean" },
+        "missingPolicy": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["RequireInput", "UseSupplementRule", "UseDefault", "FailValidation"]
+            },
+            { "type": "null" }
+          ]
+        },
+        "defaultValue": {},
+        "requirementGroups": { "type": "array", "items": { "type": "string" } },
+        "usedBy": { "type": "array", "items": { "type": "string" } },
+        "producedBy": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "requirementGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "groupKey",
+        "role",
+        "conditionInputs",
+        "requirementParams"
+      ],
+      "properties": {
+        "groupKey": { "type": "string" },
+        "displayName": { "type": ["string", "null"] },
+        "role": {
+          "type": "string",
+          "enum": ["Result", "Preparation", "Input", "Other"]
+        },
+        "activationConditionJson": { "type": ["string", "null"] },
+        "conditionInputs": { "type": "array", "items": { "type": "string" } },
+        "requirementParams": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "testItemId",
+        "standardIds",
+        "ruleSetReferences",
+        "fields",
+        "requirementGroups",
+        "diagnostics"
+      ],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "testItemId": { "type": "string" },
+        "buyerId": { "type": ["string", "null"] },
+        "standardIds": { "type": "array", "items": { "type": "string" } },
+        "ruleSetReferences": { "type": "array", "items": { "type": "string" } },
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } },
+        "requirementGroups": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/requirementGroup" }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/diagnostic" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odm-nx.local/host/runtime-input-contract.v1.schema.json",
+  "title": "ODM-NX Host Runtime Input Contract v1",
+  "description": "Read-only runtime-aware input contract. Given TestItem/Standard/Buyer (plus optional already-filled inputs/selections), Host resolves package selection, evaluates applicability/control layers, evaluates requirement group activation, and returns fields that still need input plus any pending package/capability selections. It does not persist runs or mutate configuration.",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/successResponse" },
+    { "$ref": "#/$defs/errorResponse" }
+  ],
+  "$defs": {
+    "contractVersion": { "type": "string", "const": "1.0" },
+    "packageSelectionInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packageId"],
+      "properties": {
+        "packageId": { "type": "string", "minLength": 1 },
+        "lineId": { "type": ["string", "null"], "default": null }
+      }
+    },
+    "capabilitySelectionInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "providerReference"],
+      "properties": {
+        "capability": { "type": "string", "minLength": 1 },
+        "providerReference": { "type": "string", "minLength": 1 }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "testItemId"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "testItemId": { "type": "string", "minLength": 1 },
+        "standardIds": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "buyerId": { "type": ["string", "null"], "default": null },
+        "inputs": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": true
+        },
+        "packageSelections": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/packageSelectionInput" }
+        },
+        "capabilitySelections": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/capabilitySelectionInput" }
+        }
+      }
+    },
+    "successResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "success", "data"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "success": { "const": true },
+        "data": { "$ref": "#/$defs/contract" }
+      }
+    },
+    "errorResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "success", "error"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "success": { "const": false },
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message", "details"],
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" },
+            "details": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "target": { "type": ["string", "null"] }
+      }
+    },
+    "fieldSource": {
+      "type": "string",
+      "enum": ["ExternalInput", "HostInjected", "PolicyDerived", "LayerOutput"]
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "inputPath",
+        "nested",
+        "source",
+        "required",
+        "conditionallyRequired",
+        "provided",
+        "needsInput",
+        "requirementGroups",
+        "usedBy",
+        "producedBy"
+      ],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "inputPath": { "type": "string", "minLength": 1 },
+        "nested": { "type": "boolean" },
+        "source": { "$ref": "#/$defs/fieldSource" },
+        "valueType": {
+          "anyOf": [
+            { "type": "string", "enum": ["String", "Number", "Boolean", "Date", "List", "Object"] },
+            { "type": "null" }
+          ]
+        },
+        "displayName": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "unit": { "type": ["string", "null"] },
+        "allowedValues": {
+          "anyOf": [
+            { "type": "array", "items": {} },
+            { "type": "null" }
+          ]
+        },
+        "precision": { "type": ["integer", "null"] },
+        "required": { "type": "boolean" },
+        "conditionallyRequired": { "type": "boolean" },
+        "provided": { "type": "boolean" },
+        "needsInput": { "type": "boolean" },
+        "missingPolicy": {
+          "anyOf": [
+            { "type": "string", "enum": ["RequireInput", "UseSupplementRule", "UseDefault", "FailValidation"] },
+            { "type": "null" }
+          ]
+        },
+        "defaultValue": {},
+        "requirementGroups": { "type": "array", "items": { "type": "string" } },
+        "usedBy": { "type": "array", "items": { "type": "string" } },
+        "producedBy": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "requirementGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "groupKey",
+        "role",
+        "activationStatus",
+        "conditionInputs",
+        "requirementParams",
+        "requiredCapabilities"
+      ],
+      "properties": {
+        "groupKey": { "type": "string" },
+        "displayName": { "type": ["string", "null"] },
+        "role": { "type": "string", "enum": ["Result", "Preparation", "Input", "Other"] },
+        "activationStatus": { "type": "string", "enum": ["Active", "Inactive", "Unknown", "NotApplicable"] },
+        "activationConditionJson": { "type": ["string", "null"] },
+        "conditionInputs": { "type": "array", "items": { "type": "string" } },
+        "requirementParams": { "type": "array", "items": { "type": "string" } },
+        "requiredCapabilities": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "packageSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packageId", "isDefault", "selectedBy"],
+      "properties": {
+        "packageId": { "type": "string" },
+        "packageVersion": { "type": ["string", "null"] },
+        "packageLineId": { "type": ["string", "null"] },
+        "menuName": { "type": ["string", "null"] },
+        "ruleSetRef": { "type": ["string", "null"] },
+        "priority": { "type": ["integer", "null"] },
+        "isDefault": { "type": "boolean" },
+        "selectedBy": { "type": "string" },
+        "testItemId": { "type": ["string", "null"] }
+      }
+    },
+    "selectionOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value"],
+      "properties": {
+        "value": { "type": "string" },
+        "lineId": { "type": ["string", "null"] },
+        "label": { "type": ["string", "null"] }
+      }
+    },
+    "selectionRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "message", "options"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["PackageSelection", "CapabilityProvider"] },
+        "target": { "type": ["string", "null"] },
+        "message": { "type": "string" },
+        "options": { "type": "array", "items": { "$ref": "#/$defs/selectionOption" } }
+      }
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "testItemId",
+        "standardIds",
+        "resolutionStatus",
+        "ruleSetReferences",
+        "packageSelections",
+        "controlOutputs",
+        "activeRequirementGroups",
+        "requirementGroups",
+        "fields",
+        "pendingInputs",
+        "selectionRequirements",
+        "diagnostics"
+      ],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "testItemId": { "type": "string" },
+        "buyerId": { "type": ["string", "null"] },
+        "standardIds": { "type": "array", "items": { "type": "string" } },
+        "resolutionStatus": {
+          "type": "string",
+          "enum": ["Resolved", "RequiresSelection", "RequiresInput", "NotApplicable", "Blocked"]
+        },
+        "applicabilityOutcome": {
+          "anyOf": [
+            { "type": "string", "enum": ["Completed", "ForcedCompleted", "PartiallyNotApplicable", "NotApplicable"] },
+            { "type": "null" }
+          ]
+        },
+        "ruleSetReferences": { "type": "array", "items": { "type": "string" } },
+        "packageSelections": { "type": "array", "items": { "$ref": "#/$defs/packageSelection" } },
+        "controlOutputs": { "type": "object", "additionalProperties": true },
+        "activeRequirementGroups": { "type": "array", "items": { "type": "string" } },
+        "requirementGroups": { "type": "array", "items": { "$ref": "#/$defs/requirementGroup" } },
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } },
+        "pendingInputs": { "type": "array", "items": { "type": "string" } },
+        "selectionRequirements": { "type": "array", "items": { "$ref": "#/$defs/selectionRequirement" } },
+        "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } }
+      }
+    }
+  }
+}

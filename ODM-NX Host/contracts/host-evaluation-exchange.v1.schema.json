@@ -1,0 +1,647 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odm-nx.local/host/evaluation-exchange.v1.schema.json",
+  "title": "ODM-NX Host Evaluation Exchange Contract v1",
+  "description": "Host neutral evaluation exchange contract v1. The contractVersion is independent from the Core evaluation contract, rule-set schemaVersion and internal evaluation_runs recordVersion. Unknown fields are ignored by the in-process codec for forward-compatible optional additions; this schema documents the canonical v1 shape.",
+  "oneOf": [
+    { "$ref": "#/$defs/evaluationRequest" },
+    { "$ref": "#/$defs/successResponse" },
+    { "$ref": "#/$defs/errorResponse" }
+  ],
+  "$defs": {
+    "contractVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "value": {
+      "description": "Plain JSON value for condition inputs or parameter outputs.",
+      "anyOf": [
+        { "type": "null" },
+        { "type": "string" },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "array", "items": { "$ref": "#/$defs/value" } },
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/value" } }
+      ]
+    },
+    "evaluationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "testItemId"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "testItemId": { "type": "string", "minLength": 1 },
+        "standardIds": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "buyerId": { "type": ["string", "null"], "default": null },
+        "packageSelections": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/packageSelectionInput" }
+        },
+        "inputs": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": { "$ref": "#/$defs/value" }
+        },
+        "capabilitySelections": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/capabilitySelectionInput" }
+        },
+        "applicabilityOverrides": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/applicabilityOverride" }
+        },
+        "traceLevel": {
+          "type": "string",
+          "enum": ["None", "Rules"],
+          "default": "Rules"
+        },
+        "externalReference": { "type": ["string", "null"], "default": null }
+      }
+    },
+    "packageSelectionInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packageId"],
+      "properties": {
+        "packageId": { "type": "string", "minLength": 1 },
+        "lineId": { "type": ["string", "null"], "default": null }
+      }
+    },
+    "capabilitySelectionInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "providerReference"],
+      "properties": {
+        "capability": { "type": "string", "minLength": 1 },
+        "providerReference": { "type": "string", "minLength": 1 }
+      }
+    },
+    "applicabilityOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetType"],
+      "properties": {
+        "targetType": {
+          "type": "string",
+          "enum": ["TestItem", "Standard", "RequirementGroup", "Parameter"]
+        },
+        "targetKey": { "type": ["string", "null"], "default": null },
+        "forceApplicable": { "type": "boolean", "default": true },
+        "reasonCode": { "type": ["string", "null"], "default": null },
+        "reasonText": { "type": ["string", "null"], "default": null },
+        "authorizationReference": { "type": ["string", "null"], "default": null },
+        "isAuthorized": { "type": "boolean", "default": false }
+      }
+    },
+    "successResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "success", "data"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "success": { "const": true },
+        "data": { "$ref": "#/$defs/result" }
+      }
+    },
+    "errorResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "success", "error"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "success": { "const": false },
+        "error": { "$ref": "#/$defs/error" }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "details"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string" },
+        "details": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "outcome",
+        "testItemId",
+        "standardIds",
+        "packageSelections",
+        "applicabilityDecisions",
+        "validation",
+        "parameters",
+        "parameterResolutions",
+        "layerExecutions",
+        "diagnostics",
+        "evaluatedAtUtc"
+      ],
+      "properties": {
+        "runId": { "type": "string", "format": "uuid" },
+        "outcome": {
+          "type": "string",
+          "enum": ["Completed", "ForcedCompleted", "PartiallyNotApplicable", "NotApplicable"]
+        },
+        "testItemId": { "type": "string" },
+        "standardIds": { "type": "array", "items": { "type": "string" } },
+        "buyerId": { "type": ["string", "null"] },
+        "packageSelections": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/packageSelectionDecision" }
+        },
+        "applicabilityDecisions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/applicabilityDecision" }
+        },
+        "plan": {
+          "anyOf": [
+            { "$ref": "#/$defs/planSnapshot" },
+            { "type": "null" }
+          ]
+        },
+        "validation": { "$ref": "#/$defs/validationResult" },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/value" }
+        },
+        "parameterResolutions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/parameterResolution" }
+        },
+        "layerExecutions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/layerExecutionTrace" }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/diagnostic" }
+        },
+        "externalReference": { "type": ["string", "null"] },
+        "evaluatedAtUtc": { "type": "string", "format": "date-time" }
+      }
+    },
+    "packageSelectionDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packageId", "isDefault", "selectedBy"],
+      "properties": {
+        "packageId": { "type": "string" },
+        "packageVersion": { "type": ["string", "null"] },
+        "packageLineId": { "type": ["string", "null"] },
+        "menuName": { "type": ["string", "null"] },
+        "ruleSetRef": { "type": ["string", "null"] },
+        "priority": { "type": ["integer", "null"] },
+        "isDefault": { "type": "boolean" },
+        "selectedBy": { "type": "string" },
+        "testItemId": { "type": ["string", "null"] }
+      }
+    },
+    "applicabilityDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetType", "outcome", "reasonCode"],
+      "properties": {
+        "targetType": {
+          "type": "string",
+          "enum": ["TestItem", "Standard", "RequirementGroup", "Parameter"]
+        },
+        "targetKey": { "type": ["string", "null"] },
+        "outcome": {
+          "type": "string",
+          "enum": ["Applicable", "NotApplicable", "ForcedApplicable"]
+        },
+        "reasonCode": { "type": "string" },
+        "reasonText": { "type": ["string", "null"] },
+        "sourceScopeType": {
+          "anyOf": [
+            { "$ref": "#/$defs/ruleSetScopeType" },
+            { "type": "null" }
+          ]
+        },
+        "sourceScopeKey": { "type": ["string", "null"] },
+        "policyKey": { "type": ["string", "null"] },
+        "policyVersion": { "type": ["string", "null"] },
+        "overriddenDecision": {
+          "anyOf": [
+            { "$ref": "#/$defs/applicabilityDecision" },
+            { "type": "null" }
+          ]
+        },
+        "overrideReasonCode": { "type": ["string", "null"] },
+        "overrideReasonText": { "type": ["string", "null"] },
+        "authorizationReference": { "type": ["string", "null"] },
+        "authorizedBy": { "type": ["string", "null"], "default": null },
+        "authorizationMethod": { "type": ["string", "null"], "default": null },
+        "authorizedAtUtc": {
+          "anyOf": [
+            { "type": "string", "format": "date-time" },
+            { "type": "null" }
+          ],
+          "default": null
+        }
+      }
+    },
+    "ruleSetScopeType": {
+      "type": "string",
+      "enum": [
+        "Global",
+        "StandardFamily",
+        "Standard",
+        "TestItem",
+        "Buyer",
+        "BuyerPackageItem",
+        "TestItemStandardBinding",
+        "ProcedureProfile"
+      ]
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "target": { "type": ["string", "null"] }
+      }
+    },
+    "planSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["layers", "requirements", "diagnostics", "capabilityProviderDecisions", "hiddenConditionParameters"],
+      "properties": {
+        "layers": { "type": "array", "items": { "$ref": "#/$defs/planLayer" } },
+        "requirements": { "type": "array", "items": { "$ref": "#/$defs/effectiveRequirement" } },
+        "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } },
+        "capabilityProviderDecisions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/capabilityProviderDecision" }
+        },
+        "hiddenConditionParameters": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "planLayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layerKey",
+        "scopeType",
+        "scopeKey",
+        "ruleSetReference",
+        "stage",
+        "isControlLayer",
+        "dependencies",
+        "providedParameters",
+        "requiredInputs",
+        "order",
+        "sourcePriority",
+        "sourceKind",
+        "sealedParameters",
+        "hiddenConditionParameters"
+      ],
+      "properties": {
+        "layerKey": { "type": "string" },
+        "scopeType": { "$ref": "#/$defs/ruleSetScopeType" },
+        "scopeKey": { "type": "string" },
+        "ruleSetReference": { "type": "string" },
+        "stage": { "type": "integer" },
+        "isControlLayer": { "type": "boolean" },
+        "dependencies": { "type": "array", "items": { "type": "string" } },
+        "providedParameters": { "type": "array", "items": { "type": "string" } },
+        "requiredInputs": { "type": "array", "items": { "type": "string" } },
+        "packageId": { "type": ["string", "null"] },
+        "packageLineId": { "type": ["string", "null"] },
+        "order": { "type": "integer" },
+        "sourcePriority": { "type": "integer" },
+        "sourceKind": { "$ref": "#/$defs/parameterSourceKind" },
+        "sealedParameters": { "type": "array", "items": { "type": "string" } },
+        "hiddenConditionParameters": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "parameterSourceKind": {
+      "type": "string",
+      "enum": [
+        "RequestInput",
+        "ControlRule",
+        "BuyerManualOverride",
+        "BuyerPackageRule",
+        "StandardRule",
+        "SupplementRule",
+        "RequirementDefault"
+      ]
+    },
+    "effectiveRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "groupKey",
+        "role",
+        "paramName",
+        "isRequired",
+        "missingPolicy",
+        "isNotApplicable",
+        "isSealed",
+        "isEligibleAsCondition"
+      ],
+      "properties": {
+        "groupKey": { "type": "string" },
+        "groupDisplayName": { "type": ["string", "null"] },
+        "role": {
+          "type": "string",
+          "enum": ["Result", "Preparation", "Input", "Other"]
+        },
+        "paramName": { "type": "string" },
+        "isRequired": { "type": "boolean" },
+        "missingPolicy": {
+          "type": "string",
+          "enum": ["RequireInput", "UseSupplementRule", "UseDefault", "FailValidation"]
+        },
+        "defaultValue": {},
+        "sourcePreference": { "type": ["string", "null"] },
+        "isNotApplicable": { "type": "boolean" },
+        "isSealed": { "type": "boolean" },
+        "sourcePrecedence": {
+          "anyOf": [
+            { "type": "array", "items": { "$ref": "#/$defs/parameterSourceKind" } },
+            { "type": "null" }
+          ]
+        },
+        "isEligibleAsCondition": { "type": "boolean" }
+      }
+    },
+    "capabilityProviderDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capability", "selectionSource", "candidates"],
+      "properties": {
+        "capability": { "type": "string" },
+        "selectedProviderReference": { "type": ["string", "null"] },
+        "selectedKind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["Standard", "StandardFamily", "ProcedureProfile"]
+            },
+            { "type": "null" }
+          ]
+        },
+        "selectedScopeKey": { "type": ["string", "null"] },
+        "ruleSetReference": { "type": ["string", "null"] },
+        "selectionSource": { "type": "string" },
+        "candidates": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/capabilityProviderCandidate" }
+        }
+      }
+    },
+    "capabilityProviderCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["providerReference", "kind", "scopeKey", "status", "eligible"],
+      "properties": {
+        "providerReference": { "type": "string" },
+        "kind": {
+          "type": "string",
+          "enum": ["Standard", "StandardFamily", "ProcedureProfile"]
+        },
+        "scopeKey": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Active", "Deprecated", "Superseded", "Pending", "Archived"]
+        },
+        "ruleSetReference": { "type": ["string", "null"] },
+        "eligible": { "type": "boolean" },
+        "rejectionReason": { "type": ["string", "null"] }
+      }
+    },
+    "validationResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "requiresManualReview", "items", "parameterValidations", "sourceConflicts"],
+      "properties": {
+        "status": { "type": "string", "enum": ["Valid", "NeedsManualReview", "Invalid"] },
+        "requiresManualReview": { "type": "boolean" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/requirementValidationItem" } },
+        "parameterValidations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/parameterValidationItem" }
+        },
+        "sourceConflicts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/parameterSourceConflict" }
+        }
+      }
+    },
+    "requirementValidationItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "groupKey",
+        "paramName",
+        "missingPolicy",
+        "isRequired",
+        "status",
+        "missingReason",
+        "source",
+        "requiresManualReview"
+      ],
+      "properties": {
+        "groupKey": { "type": "string" },
+        "paramName": { "type": "string" },
+        "missingPolicy": {
+          "type": "string",
+          "enum": ["RequireInput", "UseSupplementRule", "UseDefault", "FailValidation"]
+        },
+        "isRequired": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "SatisfiedByInput",
+            "SatisfiedByRule",
+            "SatisfiedBySupplementRule",
+            "FilledByDefault",
+            "FallbackDefaultApplied",
+            "MissingRequired",
+            "FailedValidation",
+            "NotApplicable",
+            "SupplementConflict",
+            "OptionalNotProduced"
+          ]
+        },
+        "missingReason": {
+          "type": "string",
+          "enum": [
+            "None",
+            "InputNotProvided",
+            "NoRuleProduced",
+            "RuleExecutionFailed",
+            "ConditionUnknown",
+            "RequiredAssignmentSkipped",
+            "SupplementBindingMissing",
+            "SupplementLayerNotInPlan",
+            "SupplementLayerNotMatched",
+            "SupplementLayerFailed",
+            "SupplementConditionUnknown",
+            "SupplementProducedButOverridden",
+            "SupplementPreferenceNotFound",
+            "SupplementConflict",
+            "DefaultApplied",
+            "NotApplicable"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["None", "Input", "Rule", "SupplementRule", "Default", "NotApplicable"]
+        },
+        "value": {},
+        "sourceLayerKey": { "type": ["string", "null"] },
+        "ruleSetReference": { "type": ["string", "null"] },
+        "requiresManualReview": { "type": "boolean" },
+        "message": { "type": ["string", "null"] }
+      }
+    },
+    "parameterValidationItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "paramName",
+        "status",
+        "value",
+        "actualType",
+        "requiresManualReview"
+      ],
+      "properties": {
+        "paramName": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Valid",
+            "DefinitionNotFound",
+            "DefinitionInactive",
+            "TypeMismatch",
+            "AllowedValueViolation",
+            "PrecisionExceeded"
+          ]
+        },
+        "value": {},
+        "expectedType": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["String", "Number", "Boolean", "Date", "List", "Object"]
+            },
+            { "type": "null" }
+          ]
+        },
+        "actualType": { "type": "string" },
+        "expectedAllowedValues": {
+          "anyOf": [
+            { "type": "array", "items": {} },
+            { "type": "null" }
+          ]
+        },
+        "expectedPrecision": { "type": ["integer", "null"] },
+        "sourceLayerKey": { "type": ["string", "null"] },
+        "ruleSetReference": { "type": ["string", "null"] },
+        "requiresManualReview": { "type": "boolean" },
+        "reasonCode": { "type": ["string", "null"] },
+        "message": { "type": ["string", "null"] }
+      }
+    },
+    "parameterSourceConflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paramName", "reasonCode", "message"],
+      "properties": {
+        "paramName": { "type": "string" },
+        "selectedSourceLayerKey": { "type": ["string", "null"] },
+        "selectedValue": {},
+        "conflictingSourceLayerKey": { "type": ["string", "null"] },
+        "conflictingRuleSetReference": { "type": ["string", "null"] },
+        "conflictingValue": {},
+        "reasonCode": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    },
+    "parameterResolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "paramName",
+        "value",
+        "isSealed",
+        "isSelected",
+        "isEligibleAsCondition"
+      ],
+      "properties": {
+        "paramName": { "type": "string" },
+        "value": {},
+        "sourceLayerKey": { "type": ["string", "null"] },
+        "scopeType": {
+          "anyOf": [
+            { "$ref": "#/$defs/ruleSetScopeType" },
+            { "type": "null" }
+          ]
+        },
+        "scopeKey": { "type": ["string", "null"] },
+        "ruleSetReference": { "type": ["string", "null"] },
+        "isSealed": { "type": "boolean" },
+        "isSelected": { "type": "boolean" },
+        "rejectionReason": { "type": ["string", "null"] },
+        "sourcePriority": { "type": ["integer", "null"] },
+        "isEligibleAsCondition": { "type": "boolean" }
+      }
+    },
+    "layerExecutionTrace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layerKey",
+        "scopeType",
+        "scopeKey",
+        "ruleSetReference",
+        "assignedParameters",
+        "ruleTraces"
+      ],
+      "properties": {
+        "layerKey": { "type": "string" },
+        "scopeType": { "$ref": "#/$defs/ruleSetScopeType" },
+        "scopeKey": { "type": "string" },
+        "ruleSetReference": { "type": "string" },
+        "assignedParameters": { "type": "array", "items": { "type": "string" } },
+        "ruleTraces": { "type": "array", "items": { "$ref": "#/$defs/ruleMatchTrace" } }
+      }
+    },
+    "ruleMatchTrace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ruleId",
+        "paramName",
+        "priority",
+        "conditionResult",
+        "matched",
+        "assignedParameters",
+        "warnings",
+        "reasonCode"
+      ],
+      "properties": {
+        "ruleId": { "type": "string" },
+        "paramName": { "type": "string" },
+        "priority": { "type": "integer" },
+        "conditionResult": { "type": "string", "enum": ["False", "True", "Unknown"] },
+        "matched": { "type": "boolean" },
+        "assignedParameters": { "type": "array", "items": { "type": "string" } },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "reasonCode": { "type": "string" },
+        "reason": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

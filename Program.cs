@@ -19,8 +19,11 @@ using NX_lims_Softlines_Command_System.Infrastructure.Tool;
 using NX_lims_Softlines_Command_System.src.Application;
 using NX_lims_Softlines_Command_System.src.Application.Interface.WashLabel;
 using NX_lims_Softlines_Command_System.src.Application.Service.DataSheetContext;
-using NX_lims_Softlines_Command_System.src.Application.Service.ParamEngineAdapter;
 using NX_lims_Softlines_Command_System.src.Application.Service.FieldHandlerResolverContext;
+using NX_lims_Softlines_Command_System.src.Application.Service.OdmNxAdapter;
+using NX_lims_Softlines_Command_System.src.Application.Service.OdmNxShell;
+using OdmNx.Host.Application.Extensions;
+using OdmNx.Host.Infrastructure.Extensions;
 using NX_lims_Softlines_Command_System.src.Domain;
 using NX_lims_Softlines_Command_System.src.Domain.Contract.Service.Engine;
 using NX_lims_Softlines_Command_System.src.Domain.Services;
@@ -47,9 +50,14 @@ namespace NX_lims_Softlines_Command_System
                 InfrastructureAssemblyMarker.Assembly,
                 DomainAssemblyMarker.Assembly);
 
-            // ODM-NX ParamEngine 独立计算模块：注册核心运行时、校验器、遥测桥与默认规则集 provider。
-            // 宿主如需替换规则集来源，可在本调用前注册自己的 IParamRuleSetProvider。
-            builder.Services.AddParamEngineCoreAdapter(builder.Configuration);
+            // ODM-NX Core 仅由 ODM-NX Host 消费；旧 Web 宿主只作为 Host 的消费端/组合根接入。
+            var odmNxHostConnection = builder.Configuration.GetConnectionString("OdmNxHost");
+            if (string.IsNullOrWhiteSpace(odmNxHostConnection))
+                throw new InvalidOperationException("ConnectionStrings:OdmNxHost is required.");
+            builder.Services.AddHostApplicationServices();
+            builder.Services.AddHostInfrastructure(odmNxHostConnection);
+            builder.Services.AddOdmNxLegacyAdapter(builder.Configuration);
+            builder.Services.AddOdmNxLegacyShell();
 
             TypeAdapterConfig.GlobalSettings.Scan(typeof(Program).Assembly);
 

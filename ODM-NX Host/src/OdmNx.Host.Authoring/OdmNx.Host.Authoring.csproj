@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>OdmNx.Host.Authoring</RootNamespace>
+    <AssemblyName>OdmNx.Host.Authoring</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Odm-NX core\src\ParamEngine.Core\ParamEngine.Core.csproj" />
+    <ProjectReference Include="..\..\..\Odm-NX core\src\ParamEngine.Application\ParamEngine.Application.csproj" />
+  </ItemGroup>
+
+</Project>

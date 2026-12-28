@@ -1,0 +1,168 @@
+{
+  "version": "1.0.0",
+  "schemaVersion": "1.0",
+  "rules": [
+    {
+      "ruleId": "R-TM8-FINGER-SIZE",
+      "priority": 10,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "AATCC TM8"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingFingerSize",
+          "value": {
+            "$type": "literal",
+            "value": "ø16mm"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM8-LOAD",
+      "priority": 20,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "AATCC TM8"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingLoad",
+          "value": {
+            "$type": "literal",
+            "value": "9N"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM8-STROKE",
+      "priority": 30,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "AATCC TM8"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingStroke",
+          "value": {
+            "$type": "literal",
+            "value": "104mm"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM8-CLOTH",
+      "priority": 40,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "AATCC TM8"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingClothSize",
+          "value": {
+            "$type": "literal",
+            "value": "50mm×50mm"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM8-TIMES",
+      "priority": 50,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "AATCC TM8"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingTimes",
+          "value": {
+            "$type": "literal",
+            "value": 10
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM8-MOISTURE",
+      "priority": 60,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "AATCC TM8"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "MoistureContent",
+          "value": {
+            "$type": "literal",
+            "value": "60%~70%"
+          }
+        }
+      ]
+    }
+  ]
+}

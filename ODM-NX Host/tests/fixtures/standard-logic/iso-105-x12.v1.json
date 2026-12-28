@@ -1,0 +1,290 @@
+{
+  "version": "1.0.0",
+  "schemaVersion": "1.0",
+  "rules": [
+    {
+      "ruleId": "R-X12-FINGER-RAISED",
+      "priority": 10,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 105-X12"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "SurfaceStates"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Raised"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingFingerSize",
+          "value": {
+            "$type": "literal",
+            "value": "19mm×25.4mm"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-X12-FINGER-SMOOTH",
+      "priority": 20,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 105-X12"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "SurfaceStates"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Smooth"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingFingerSize",
+          "value": {
+            "$type": "literal",
+            "value": "ø16mm"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-X12-LOAD",
+      "priority": 30,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "ISO 105-X12"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingLoad",
+          "value": {
+            "$type": "literal",
+            "value": "9N"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-X12-STROKE",
+      "priority": 40,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "ISO 105-X12"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingStroke",
+          "value": {
+            "$type": "literal",
+            "value": "104mm"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-X12-CLOTH-RAISED",
+      "priority": 50,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 105-X12"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "SurfaceStates"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Raised"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingClothSize",
+          "value": {
+            "$type": "literal",
+            "value": "25mm×100mm"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-X12-CLOTH-SMOOTH",
+      "priority": 60,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "ISO 105-X12"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "SurfaceStates"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Smooth"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingClothSize",
+          "value": {
+            "$type": "literal",
+            "value": "50mm×50mm"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-X12-TIMES",
+      "priority": 70,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "ISO 105-X12"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "RubbingTimes",
+          "value": {
+            "$type": "literal",
+            "value": 10
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-X12-MOISTURE",
+      "priority": 80,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "ISO 105-X12"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "MoistureContent",
+          "value": {
+            "$type": "literal",
+            "value": "95%~100%"
+          }
+        }
+      ]
+    }
+  ]
+}

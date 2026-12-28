@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>OdmNx.Host.Integration</RootNamespace>
+    <AssemblyName>OdmNx.Host.Integration</AssemblyName>
+    <!-- 集成层不得反向引用现有 Web 宿主项目（会造成循环引用）；旧宿主类型通过宿主组合根或后续抽取的 legacy contracts 项目桥接。 -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OdmNx.Host.Domain\OdmNx.Host.Domain.csproj" />
+    <ProjectReference Include="..\OdmNx.Host.Application\OdmNx.Host.Application.csproj" />
+  </ItemGroup>
+
+</Project>

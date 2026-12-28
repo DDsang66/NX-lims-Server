@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>OdmNx.Host.Domain</RootNamespace>
+    <AssemblyName>OdmNx.Host.Domain</AssemblyName>
+  </PropertyGroup>
+
+</Project>

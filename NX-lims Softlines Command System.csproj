@@ -8,9 +8,20 @@
     <UserSecretsId>4d43e3d3-7507-48a7-a74f-9f950cc90f5e</UserSecretsId>
     <DockerDefaultTargetOS>Windows</DockerDefaultTargetOS>
     <DockerfileContext>.</DockerfileContext>
-    <!-- 排除运行时生成的临时文件，避免 StaticWebAssets 锁定 -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);wwwroot\DocxModel\SaveDocx\**;wwwroot\ExcelModel\SavingExcel\**</DefaultItemExcludes>
+    <!-- 排除运行时生成的临时文件和独立模块目录（ODM-NX Core 与新宿主 ODM-NX Host），避免主 Web 项目递归编译子工程源码/obj -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);wwwroot\DocxModel\SaveDocx\**;wwwroot\ExcelModel\SavingExcel\**;ODM-NX Core\**;ODM-NX Host\**</DefaultItemExcludes>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="ODM-NX Core\**" />
+    <Content Remove="ODM-NX Core\**" />
+    <EmbeddedResource Remove="ODM-NX Core\**" />
+    <None Remove="ODM-NX Core\**" />
+    <Compile Remove="ODM-NX Host\**" />
+    <Content Remove="ODM-NX Host\**" />
+    <EmbeddedResource Remove="ODM-NX Host\**" />
+    <None Remove="ODM-NX Host\**" />
+  </ItemGroup>
 
   <ItemGroup>
     <Compile Remove="wwwroot\ExcelModel\SaveData\**" />
@@ -25,6 +36,7 @@
 
   <ItemGroup>
     <None Remove="src\Application\Contract\Realtime\IProgressSnapshotProvider.cs.tmp" />
+    <None Remove="src\Infrastructure\Data\Scripts\AddUserPasswordResetColumns.sql" />
   </ItemGroup>
 
   <ItemGroup>
@@ -71,10 +83,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Application\Services\Global\" />
-    <Folder Include="Domain\Model\Services\" />
-    <Folder Include="Domain\ValueObjects\" />
+    <Folder Include="old-schema\Application\Services\Global\" />
+    <Folder Include="old-schema\Domain\Model\Services\" />
+    <Folder Include="old-schema\Domain\ValueObjects\" />
     <Folder Include="src\Application\Contract\ApiResult\" />
+    <Folder Include="src\Domain\Aggregeates\NTHD026GHub\Enums\" />
     <Folder Include="src\Domain\Aggregeates\OrderContext\" />
     <Folder Include="src\Domain\Aggregeates\StandardContext\Enums\" />
     <Folder Include="test\Engine\ParamRuleTest\" />
@@ -162,6 +175,11 @@
       <HintPath>C:\Windows\assembly\GAC_MSIL\office\15.0.0.0__71e9bce111e9429c\office.dll</HintPath>
       <EmbedInteropTypes>False</EmbedInteropTypes>
     </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="ODM-NX Host\src\OdmNx.Host.Application\OdmNx.Host.Application.csproj" />
+    <ProjectReference Include="ODM-NX Host\src\OdmNx.Host.Infrastructure\OdmNx.Host.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odm-nx.local/host/evaluation-batch.v1.schema.json",
+  "title": "ODM-NX Host Batch Evaluation Exchange Contract v1",
+  "description": "Thin batch envelope for independent single-item Host evaluations. Each item reuses the P8-07 host-evaluation-exchange.v1 request/result/error definitions. Outer success means the batch was accepted; per-item success/data/error carries each independent evaluation outcome. Items execute sequentially in request order and do not share Inputs or package selections. The default maximum item count is 100 (configurable via EvaluationBatchOptions.MaxItems). Batch-level envelope errors use the outer errorResponse; per-item errors stay inside the accepted batch.",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/successResponse" },
+    { "$ref": "#/$defs/errorResponse" }
+  ],
+  "$defs": {
+    "contractVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "batchItemRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["itemKey", "request"],
+      "properties": {
+        "itemKey": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Caller-provided correlation key, unique within the batch (case-insensitive)."
+        },
+        "request": {
+          "$ref": "https://odm-nx.local/host/evaluation-exchange.v1.schema.json#/$defs/evaluationRequest"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "items"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Independent evaluation requests, executed sequentially in order.",
+          "items": { "$ref": "#/$defs/batchItemRequest" }
+        }
+      }
+    },
+    "successResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "success", "data"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "success": { "const": true },
+        "data": { "$ref": "#/$defs/batchResult" }
+      }
+    },
+    "errorResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractVersion", "success", "error"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/contractVersion" },
+        "success": { "const": false },
+        "error": {
+          "$ref": "https://odm-nx.local/host/evaluation-exchange.v1.schema.json#/$defs/error"
+        }
+      }
+    },
+    "batchResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["batchId", "summary", "items", "evaluatedAtUtc"],
+      "properties": {
+        "batchId": { "type": "string", "format": "uuid" },
+        "summary": { "$ref": "#/$defs/summary" },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/batchItemResult" }
+        },
+        "evaluatedAtUtc": { "type": "string", "format": "date-time" }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "succeeded", "failed", "requiresManualReview"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "succeeded": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "requiresManualReview": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "batchItemResult": {
+      "oneOf": [
+        { "$ref": "#/$defs/batchItemSuccess" },
+        { "$ref": "#/$defs/batchItemError" }
+      ]
+    },
+    "batchItemSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["itemKey", "success", "data"],
+      "properties": {
+        "itemKey": { "type": "string", "minLength": 1 },
+        "success": { "const": true },
+        "data": {
+          "$ref": "https://odm-nx.local/host/evaluation-exchange.v1.schema.json#/$defs/result"
+        }
+      }
+    },
+    "batchItemError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["itemKey", "success", "error"],
+      "properties": {
+        "itemKey": { "type": "string", "minLength": 1 },
+        "success": { "const": false },
+        "error": {
+          "$ref": "https://odm-nx.local/host/evaluation-exchange.v1.schema.json#/$defs/error"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1959 @@
+{
+  "version": "1.0.0",
+  "schemaVersion": "1.0",
+  "rules": [
+    {
+      "ruleId": "R-TM135-DETERGENT",
+      "priority": 10,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "AATCC TM135"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "ReferenceDetergents",
+          "value": {
+            "$type": "literal",
+            "value": "AATCC 1993 Standard Reference Detergent"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-DOSAGE",
+      "priority": 20,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "ReferenceDetergent"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC 1993 Standard Reference Detergent"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "ReferenceDetergentsDosage",
+          "value": {
+            "$type": "literal",
+            "value": "66g"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WASH-LOAD",
+      "priority": 30,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "AATCC TM135"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "WashLoad",
+          "value": {
+            "$type": "literal",
+            "value": "1.8kg(4.0lb)"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-BALLAST",
+      "priority": 40,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "comparison",
+        "left": {
+          "$type": "field",
+          "path": "StandardCode"
+        },
+        "operator": "Equal",
+        "right": {
+          "$type": "literal",
+          "value": "AATCC TM135"
+        }
+      },
+      "actions": [
+        {
+          "targetParameter": "BallastType",
+          "value": {
+            "$type": "literal",
+            "value": "Type 1"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WASH-CYCLE-DEFAULT",
+      "priority": 50,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Buyer"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "/"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingCycle",
+          "value": {
+            "$type": "literal",
+            "value": 3
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WASH-CYCLE-BUYER",
+      "priority": 60,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Buyer"
+            },
+            "operator": "NotEqual",
+            "right": {
+              "$type": "literal",
+              "value": "/"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingCycle",
+          "value": {
+            "$type": "field",
+            "path": "BuyerWashingCycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-30-Normal",
+      "priority": 100,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Cold Normal Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-30-Mild",
+      "priority": 110,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Mild"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Cold Mild Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-30-Gentle",
+      "priority": 120,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Gentle"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Cold Gentle Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-40-Normal",
+      "priority": 130,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Warm Normal Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-40-Mild",
+      "priority": 140,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Mild"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Warm Mild Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-40-Gentle",
+      "priority": 150,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Gentle"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Warm Gentle Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-50-Normal",
+      "priority": 160,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "50℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Hot Normal Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-50-Mild",
+      "priority": 170,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "50℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Mild"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Hot Mild Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-50-Gentle",
+      "priority": 180,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "50℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Gentle"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Hot Gentle Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-60-Normal",
+      "priority": 190,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "60℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Very Hot Normal Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-60-Mild",
+      "priority": 200,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "60℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Mild"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Very Hot Mild Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WP-60-Gentle",
+      "priority": 210,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "60℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Gentle"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashProcedure",
+          "value": {
+            "$type": "literal",
+            "value": "Machine Wash Very Hot Gentle Cycle"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-30-Normal",
+      "priority": 220,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(1)II"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-30-Mild",
+      "priority": 230,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Mild"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(3)II"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-30-Gentle",
+      "priority": 240,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Gentle"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(2)II"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-40-Normal",
+      "priority": 250,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(1)III"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-40-Mild",
+      "priority": 260,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Mild"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(3)III"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-40-Gentle",
+      "priority": 270,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Gentle"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(2)III"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-50-Normal",
+      "priority": 280,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "50℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(1)IV"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-50-Mild",
+      "priority": 290,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "50℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Mild"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(3)IV"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-50-Gentle",
+      "priority": 300,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "50℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Gentle"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(2)IV"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-60-Normal",
+      "priority": 310,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "60℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Normal"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(1)V"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-60-Mild",
+      "priority": 320,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "60℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Mild"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(3)V"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-TESTNO-60-Gentle",
+      "priority": 330,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "60℃"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "WashingProcess"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Gentle"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "TestNo",
+          "value": {
+            "$type": "literal",
+            "value": "(2)V"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-DRYING-LineDry",
+      "priority": 340,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "DryingProcedure"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Line Dry"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "DryingNo",
+          "value": {
+            "$type": "literal",
+            "value": "(B)"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-DRYING-DripDry",
+      "priority": 350,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "DryingProcedure"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Drip Dry"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "DryingNo",
+          "value": {
+            "$type": "literal",
+            "value": "(C)"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-DRYING-FlatDry",
+      "priority": 360,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "DryingProcedure"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Flat Dry"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "DryingNo",
+          "value": {
+            "$type": "literal",
+            "value": "(D)"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-DRYING-TumbleDry",
+      "priority": 370,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "DryingProcedure"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Tumble Dry"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "DryingNo",
+          "value": {
+            "$type": "literal",
+            "value": "(A)i"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-DRYING-TumbleDryLow",
+      "priority": 380,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "DryingProcedure"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "Tumble Dry Low"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "DryingNo",
+          "value": {
+            "$type": "literal",
+            "value": "(A)ii"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WASHTEMP-30",
+      "priority": 390,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "30℃"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "literal",
+            "value": "27℃"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WASHTEMP-40",
+      "priority": 400,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "40℃"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "literal",
+            "value": "41℃"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WASHTEMP-50",
+      "priority": 410,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "50℃"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "literal",
+            "value": "49℃"
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "R-TM135-WASHTEMP-60",
+      "priority": 420,
+      "isActive": true,
+      "stopOnMatch": false,
+      "condition": {
+        "$type": "and",
+        "children": [
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "StandardCode"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "AATCC TM135"
+            }
+          },
+          {
+            "$type": "comparison",
+            "left": {
+              "$type": "field",
+              "path": "Temperature"
+            },
+            "operator": "Equal",
+            "right": {
+              "$type": "literal",
+              "value": "60℃"
+            }
+          }
+        ]
+      },
+      "actions": [
+        {
+          "targetParameter": "WashingTemperature",
+          "value": {
+            "$type": "literal",
+            "value": "60℃"
+          }
+        }
+      ]
+    }
+  ]
+}

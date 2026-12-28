@@ -31,7 +31,7 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.CheckListCont
         private readonly ICheckListRepository _checkListRepository;
         private readonly IFileStorageService _fileStorage;
         private readonly IConditionPoolRepository  _conditionPoolRepository;
-        private readonly IParamGenerationUseCaseService _paramGenerationUseCaseService;
+        private readonly IOdmNxCheckListEvaluationRouter _evaluationRouter;
         private readonly CheckListAdapter _checkListAdapter;
 
         /// <summary>checklist 侧 testParam 补齐服务（后端自算 testcondition 文本）。</summary>
@@ -49,7 +49,7 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.CheckListCont
             CheckListAdapter checkListAdapter,
             IFileStorageService fileStorage,
             IConditionPoolRepository conditionPoolRepository,
-            IParamGenerationUseCaseService paramGenerationUseCaseService,
+            IOdmNxCheckListEvaluationRouter evaluationRouter,
             ICheckListTestParamResolver testParamResolver,
             IDimensionalStabilityAppendixResolver appendixResolver,
             ILogger<CheckListAppService> logger)
@@ -59,7 +59,7 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.CheckListCont
             _checkListAdapter = checkListAdapter;
             _checkListRepository = checkListRepository;
             _conditionPoolRepository = conditionPoolRepository;
-            _paramGenerationUseCaseService = paramGenerationUseCaseService;
+            _evaluationRouter = evaluationRouter;
             _testParamResolver = testParamResolver;
             _appendixResolver = appendixResolver;
             _logger = logger;
@@ -278,7 +278,7 @@ namespace NX_lims_Softlines_Command_System.src.Application.Service.CheckListCont
                 foreach (var testPoint in item.Samples)
                 {
                     var pool = existingPools.FirstOrDefault(p => p.TestPoints.Contains(testPoint));
-                    var result = await _paramGenerationUseCaseService.GenerateForCheckListItemAsync(item, pool, ct);
+                    var result = await _evaluationRouter.GenerateForCheckListItemAsync(item, pool, ct);
 
                     if (!result.IsSuccess)
                         return Result.Fail($"生成测试项 {item.Id} 的测点 {testPoint} 参数时发生错误: {result.Error}");
