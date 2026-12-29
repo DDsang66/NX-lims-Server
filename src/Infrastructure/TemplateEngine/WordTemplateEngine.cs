@@ -170,6 +170,18 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine
             }
             if (present.Count == 0) return;
 
+            // 行号家族（"从 1 起连续到 max"）→ 现有最大序号。
+            // 克隆行上**所有**行号家族都要按它改号，不只是本次扩容的那几个：
+            // 同一行里 Result 要 8 行、Recommendation 只要 6 行（AATCC 亚 5% 聚合后变少）时，
+            // 克隆行若不改号就会保留原行的 Recommendation_6（同名同 Id），
+            // ReplaceBookmarksInPart 会把它当原书签、把原值重复填进克隆行。
+            var familyMax = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var p in present)
+            {
+                var max = p.Value.Max();
+                if (p.Value.Contains(1) && p.Value.Count == max) familyMax[p.Key] = max;
+            }
+
             // 数据需要的行号：同样按前缀取最大值
             var needed = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var key in bookmarkValues.Keys)
@@ -182,11 +194,7 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine
             foreach (var pair in needed)
             {
                 var prefix = pair.Key;
-                if (!present.TryGetValue(prefix, out var have)) continue;
-
-                // 只认"从 1 起连续到 max"的家族，那才是行号书签的形状。
-                var haveMax = have.Max();
-                if (!have.Contains(1) || have.Count != haveMax) continue;
+                if (!familyMax.TryGetValue(prefix, out var haveMax)) continue;
                 if (pair.Value <= haveMax) continue;
 
                 // 克隆源 = 这个家族的**最后一行**
@@ -215,7 +223,7 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine
                 for (int k = 1; k <= growth.Extra; k++)
                 {
                     var clone = (TableRow)row.CloneNode(true);
-                    if (!RenumberClonedRow(clone, growth, k, ref nextId)) continue;
+                    if (!RenumberClonedRow(clone, growth, familyMax, k, ref nextId)) continue;
                     anchor.InsertAfterSelf(clone);
                     anchor = clone;
                 }
@@ -231,12 +239,15 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine
         /// **同名同 Id** 的书签会让 <see cref="GetContentBetweenBookmarks"/> 把区间配到错误的位置。
         ///
         /// 序号这样算：`前缀{该家族已有最大序号 + k}` —— 第 k 份克隆接着最后一行往下排。
-        /// 行内的其他书签（`_Hlk`、`GBR`、`Recommend` 之类）一个字都不动。
+        /// 同一行上**不扩容的行号家族**（如 Recommendation_ 比 TestResult_ 少）也要一起改号，
+        /// 否则克隆行保留原行的同名同 Id 书签，原值会被重复填进克隆行。
+        /// 非行号书签（`_Hlk`、`GBR`、`Recommend` 之类）一个字都不动。
         ///
         /// 返回 false = 这一行一份都不克隆：行里有配对不上的 start/end（跨行的书签），
         /// 克隆只会产出半拉子书签。宁可维持现状（那几行数据仍旧印不出来），也不要把书签表弄脏。
         /// </remarks>
-        private static bool RenumberClonedRow(TableRow clone, RowGrowth growth, int offset, ref int nextId)
+        private static bool RenumberClonedRow(TableRow clone, RowGrowth growth,
+            IReadOnlyDictionary<string, int> familyMax, int offset, ref int nextId)
         {
             var starts = clone.Descendants<BookmarkStart>().ToList();
             var ends = clone.Descendants<BookmarkEnd>().ToList();
@@ -251,10 +262,16 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine
             foreach (var start in starts)
             {
                 if (!TrySplitIndex(start.Name?.Value, out var prefix, out _)) continue;
-                if (!growth.Prefixes.Contains(prefix)) continue;
+
+                // 本次要扩容的家族（growth.HaveMax）或同一行上的其他行号家族（familyMax）；
+                // 都不是（_Hlk / GBR / Recommend 之类）的保持原样。
+                int haveMax;
+                if (growth.HaveMax.TryGetValue(prefix, out var g)) haveMax = g;
+                else if (!familyMax.TryGetValue(prefix, out haveMax)) continue;
+
                 if (start.Id?.Value is not string oldId) continue;
 
-                var newName = prefix + (growth.HaveMax[prefix] + offset);
+                var newName = prefix + (haveMax + offset);
 
                 // Name 挂在 BookmarkStart 上，BookmarkEnd 只有 Id
                 start.Name = newName;
