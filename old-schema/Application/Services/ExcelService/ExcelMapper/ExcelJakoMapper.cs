@@ -83,8 +83,10 @@
             return stringMap?.ToArray() ?? new string[0];
 
         }
-        public static string[] BurstingMap()
+        public static string[] BurstingMap(string sampleDescription)
         {
+            if (sampleDescription.Contains("Garment"))
+                return new string[] { "D5" };
             return new string[]
             {
                 "A9", "A10", "A11"

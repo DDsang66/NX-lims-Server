@@ -445,15 +445,7 @@ namespace NX_lims_Softlines_Command_System.Application.Services.ExcelService.Pri
                     var sample = ws.Cells["D3"].Value?.ToString();
 
                     var cellOrder = new List<string> { "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12", "A13", "A14", "A15", "A16" };
-                    var reasonCellOrder = cellOrder.Select(c => "Y" + c.Substring(1)).ToList();
-                    if (sample.ToLower().Contains("shell"))
-                    {
-                        reasonCellOrder = cellOrder.Select(c => "J" + c.Substring(1)).ToList();
-                    }
-                    if (sample.ToLower().Contains("lining"))
-                    {
-                        reasonCellOrder = cellOrder.Select(c => "Y" + c.Substring(1)).ToList();
-                    }
+                    var reasonCellOrder = cellOrder.Select(c => "J" + c.Substring(1)).ToList();
                     var descMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
                         ["Side"] = "Side Seam",
@@ -521,15 +513,7 @@ namespace NX_lims_Softlines_Command_System.Application.Services.ExcelService.Pri
                     var sample = ws.Cells["D5"].Value?.ToString();
 
                     var cellOrder = new List<string> { "A7", "A8", "A9", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A17", "A18" };
-                    var reasonCellOrder = cellOrder.Select(c => "Y" + c.Substring(1)).ToList();
-                    if (sample.ToLower().Contains("shell"))
-                    {
-                        reasonCellOrder = cellOrder.Select(c => "J" + c.Substring(1)).ToList();
-                    }
-                    if (sample.ToLower().Contains("lining"))
-                    {
-                        reasonCellOrder = cellOrder.Select(c => "Y" + c.Substring(1)).ToList();
-                    }
+                    var reasonCellOrder = cellOrder.Select(c => "J" + c.Substring(1)).ToList();
                     var descMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
                         ["Side"] = "Side Seam",
@@ -589,15 +573,7 @@ namespace NX_lims_Softlines_Command_System.Application.Services.ExcelService.Pri
                     map["J18"] = (wp, dto, esDto, ws, reportNo) => dto.Standard!;
                     var sample = ws.Cells["D3"].Value?.ToString();
                     var cellOrder = new List<string> { "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12", "A13", "A14", "A15", "A16" };
-                    var reasonCellOrder = cellOrder.Select(c => "Y" + c.Substring(1)).ToList();
-                    if (sample.ToLower().Contains("shell"))
-                    {
-                        reasonCellOrder = cellOrder.Select(c => "J" + c.Substring(1)).ToList();
-                    }
-                    if (sample.ToLower().Contains("lining"))
-                    {
-                        reasonCellOrder = cellOrder.Select(c => "Y" + c.Substring(1)).ToList();
-                    }
+                    var reasonCellOrder = cellOrder.Select(c => "J" + c.Substring(1)).ToList();
                     var descMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
                         ["Side"] = "Side Seam",
