@@ -16,7 +16,8 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
     /// AATCC 201 干燥速率 docx 填充引擎 — 按坐标填格 PHY_AATCC201_DryingRate.docx。
     /// 模板结构（用户提供, 勿改）:
     ///   表0 摘要: R0 Test Report Number | 值; R11 空(col0) | 标签格(col1-2):
-    ///     "Average drying rate (mL/h):" + "Average drying time (min):"(2026-12-03 起两段, 值追加在各自标签后);
+    ///     "Average drying rate (mL/h):" + "Average drying time (min):"(2026-12-03 起两段;
+    ///     值按样品逐个列出「样品名：数值 ； 样品名：数值」追加在各自标签后, 不做跨样品平均);
     ///   表1/2/3 结果表: R0 表头(Sample/Start/End/Rate/Average), R1=#1, R2=#2, R3=#3;
     ///   表1 Average 数据列 = #1~#3 纵向合并单格(vMerge restart@R1, continue@R2/R3) → 引擎把两工位
     ///   最终均值一次写进 restart 格; 旧"分割"模板(每行独立格)仍兼容 = 逐行写运行平均
@@ -39,7 +40,7 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
         /// <summary>
         /// 填充 AATCC 201 干燥速率报告(单样品) — 流程地图:
         ///   1. 打开文件, 定位摘要表 + 第一张结果表并做结构校验(结构不符 → 抛异常, 不静默空白);
-        ///   2. 表0 摘要: R0 报告号(col1, 加粗 14pt); R11 两行标签后追加均值(速率 mL/h、干燥时间 min);
+        ///   2. 表0 摘要: R0 报告号(col1, 加粗 14pt); R11 两行标签后追加「样品名：数值」(速率 mL/h、干燥时间 min);
         ///   3. 表1 结果: R0 Sample 表头格第二行写样品名; 按顺序填 #1/#2 (Start/End/Rate);
         ///      Average 合并格(restart@R1) = 参与工位最终均值, 只写一次; 未参与工位整行留空;
         ///   4. 样品数据表 → 追加到文末, 紧跟其后的才是曲线 PNG(顺序: 表 → 图);
@@ -57,20 +58,18 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
                         model.ReportNumber, bold: true, fontSizeHalfPoints: ReportNumberFontSizeHalfPoints);
 
             // 表1(第一张结果表)填这个样品; 表2/表3 留空不动 —— 逐张填是合并报告的路径
-            FillSampleTable(result, new Aatcc201SampleBlockModel
+            var block = new Aatcc201SampleBlockModel
             {
                 SampleName = model.SampleName,
                 Stations = model.Stations
-            });
+            };
+            FillSampleTable(result, block);
 
-            // 摘要 R11: 参与测试行的平均干燥速率 + 平均干燥时间(分钟)
-            FillSummaryAverages(summary, model.Stations);
+            // 摘要 R11: 样品名：速率；干燥时间(每个样品一条, 不跨样品平均)
+            FillSummaryAverages(summary, new[] { block });
 
             // 数据表 → 曲线图: 两者都排到文末, 先调的先排 → 文档里是"表在前、图在后"
-            AppendDataTablesAtEnd(doc, new[]
-            {
-                new Aatcc201SampleBlockModel { SampleName = model.SampleName, Stations = model.Stations }
-            });
+            AppendDataTablesAtEnd(doc, new[] { block });
 
             // 曲线图: 模型带 PNG 才嵌入(追加到文档末尾, 模板无占位段)
             if (model.ChartImagePng is { Length: > 0 })
@@ -107,28 +106,38 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
         }
 
         /// <summary>
-        /// 摘要 R11 两行均值(报告级, 非逐样品): 参与测试行的速率均值(mL/h, F3)与干燥时间均值(分钟, F1)。
-        /// 干燥时间 = End time − Start time(采样点≈秒)÷60; 与结果表/数据表用同一份区间。
+        /// 摘要 R11 两行: 逐样品列出「样品名：数值；样品名：数值」, 不做跨样品平均。
+        /// 速率 = 该样品 Sample 表 Average 列的值(参与行均值, mL/h, F3);
+        /// 干燥时间 = 该样品参与行 End time − Start time(采样点≈秒)均值 ÷60, 分钟 F1。
+        /// 样品名空白 → 用「样品N」(按顺序); 没有参与行的样品不列; 全部无参与行 → 不填(保留模板标签)。
         /// 值追加在各自标签段落的文字后面(不重建单元格, 保留段落/run 格式)。
         /// 旧模板只有速率一行(无时间行) → 时间行找不到就跳过, 不报错。
         /// </summary>
-        private void FillSummaryAverages(Table? summary, IEnumerable<Aatcc201StationRowModel> stations)
+        private void FillSummaryAverages(Table? summary, IEnumerable<Aatcc201SampleBlockModel> samples)
         {
-            var participated = stations?.Where(s => s.Participated).ToList() ?? new List<Aatcc201StationRowModel>();
-            if (participated.Count == 0) return;
+            var rateParts = new List<string>();
+            var timeParts = new List<string>();
+            int index = 0;
+            foreach (var sample in samples ?? Enumerable.Empty<Aatcc201SampleBlockModel>())
+            {
+                index++;
+                var participated = sample.Stations.Where(s => s.Participated).ToList();
+                if (participated.Count == 0) continue;
+
+                string name = string.IsNullOrWhiteSpace(sample.SampleName) ? $"样品{index}" : sample.SampleName.Trim();
+                double rateMl = participated.Average(s => s.RateMgPerHour) / 1000.0;
+                double minutes = participated.Average(s => Math.Max(0, s.EndPoint - s.StartPoint)) / 60.0;
+                rateParts.Add($"{name}：{rateMl.ToString("F3", CultureInfo.InvariantCulture)}");
+                timeParts.Add($"{name}：{minutes.ToString("F1", CultureInfo.InvariantCulture)}");
+            }
+            if (rateParts.Count == 0) return;
 
             var cell = Row(summary, Aatcc201Layout.SummaryRowAverage)?
                 .Elements<TableCell>().ElementAtOrDefault(Aatcc201Layout.AverageLabelColumn);
             if (cell == null) return;
 
-            double avgRateMl = participated.Average(s => s.RateMgPerHour) / 1000.0;
-            double avgMinutes = participated
-                .Average(s => Math.Max(0, s.EndPoint - s.StartPoint)) / 60.0;
-
-            AppendValueToLabelParagraph(cell, "Average drying rate (mL/h):",
-                avgRateMl.ToString("F3", CultureInfo.InvariantCulture));
-            AppendValueToLabelParagraph(cell, "Average drying time (min):",
-                avgMinutes.ToString("F1", CultureInfo.InvariantCulture));
+            AppendValueToLabelParagraph(cell, "Average drying rate (mL/h):", string.Join(" ； ", rateParts));
+            AppendValueToLabelParagraph(cell, "Average drying time (min):", string.Join(" ； ", timeParts));
         }
 
         /// <summary>
@@ -190,8 +199,8 @@ namespace NX_lims_Softlines_Command_System.src.Infrastructure.TemplateEngine.Wor
                 prev = target;
             }
 
-            // 摘要 R11: 全报告参与测试行的平均速率/平均干燥时间(合并报告取所有样品所有行)
-            FillSummaryAverages(summary, model.Samples.SelectMany(s => s.Stations));
+            // 摘要 R11: 逐样品列出「样品名：数值；…」, 不跨样品平均
+            FillSummaryAverages(summary, model.Samples);
 
             // 数据表: 每个样品一张, 全部排在曲线图之前(每张表外挂一段样品名便于区分)
             AppendDataTablesAtEnd(doc, model.Samples);
