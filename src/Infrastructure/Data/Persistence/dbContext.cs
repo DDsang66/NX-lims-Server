@@ -35,6 +35,12 @@ public partial class dbContext : DbContext
 
     public virtual DbSet<BasicStandardFamily> BasicStandardFamilies { get; set; }
 
+    public virtual DbSet<StandardPdfVersion> StandardPdfVersions { get; set; }
+
+    public virtual DbSet<StandardPdfClause> StandardPdfClauses { get; set; }
+
+    public virtual DbSet<StandardPdfClauseCase> StandardPdfClauseCases { get; set; }
+
     public virtual DbSet<CheckList> CheckLists { get; set; }
 
     public virtual DbSet<CheckListItem> CheckListItems { get; set; }
@@ -1133,6 +1139,88 @@ public partial class dbContext : DbContext
                 .HasForeignKey(d => d.TemplateId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_test_condition_text_templates_templates");
+        });
+
+        modelBuilder.Entity<StandardPdfVersion>(entity =>
+        {
+            entity.ToTable("standard_pdf_version");
+
+            entity.HasKey(e => e.Id).HasName("PK_standard_pdf_version");
+
+            entity.HasIndex(e => new { e.StandardCode, e.VersionNo }, "UX_standard_pdf_version_standard_version")
+                .IsUnique();
+
+            entity.HasIndex(e => e.StandardCode, "IX_standard_pdf_version_standard_code");
+
+            entity.Property(e => e.Id)
+                .ValueGeneratedNever()
+                .HasColumnName("id");
+            entity.Property(e => e.StandardCode)
+                .HasMaxLength(100)
+                .HasColumnName("standard_code");
+            entity.Property(e => e.Remark)
+                .HasMaxLength(500)
+                .HasColumnName("remark");
+            entity.Property(e => e.VersionNo)
+                .HasMaxLength(50)
+                .HasColumnName("version_no");
+            entity.Property(e => e.FileName)
+                .HasMaxLength(260)
+                .HasColumnName("file_name");
+            entity.Property(e => e.StoragePath)
+                .HasMaxLength(500)
+                .HasColumnName("storage_path");
+            entity.Property(e => e.FileSize).HasColumnName("file_size");
+            entity.Property(e => e.ClauseNumbers).HasColumnName("clause_numbers");
+            entity.Property(e => e.UploadedBy)
+                .HasMaxLength(100)
+                .HasColumnName("uploaded_by");
+            entity.Property(e => e.UploadedAt)
+                .HasColumnType("datetime2")
+                .HasColumnName("uploaded_at");
+            entity.Property(e => e.EditedBy)
+                .HasMaxLength(100)
+                .HasColumnName("edited_by");
+            entity.Property(e => e.EditedAt)
+                .HasColumnType("datetime2")
+                .HasColumnName("edited_at");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime2")
+                .HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime2")
+                .HasColumnName("updated_at");
+        });
+
+        modelBuilder.Entity<StandardPdfClause>(entity =>
+        {
+            entity.ToTable("standard_pdf_clause");
+            entity.HasKey(e => e.Id).HasName("PK_standard_pdf_clause");
+            entity.HasIndex(e => new { e.VersionId, e.ClauseNo }, "UX_standard_pdf_clause_version_no").IsUnique();
+            entity.HasIndex(e => e.VersionId, "IX_standard_pdf_clause_version_id");
+            entity.Property(e => e.Id).ValueGeneratedNever().HasColumnName("id");
+            entity.Property(e => e.VersionId).HasColumnName("version_id");
+            entity.Property(e => e.ClauseNo).HasMaxLength(50).HasColumnName("clause_no");
+            entity.Property(e => e.Title).HasMaxLength(300).HasColumnName("title");
+            entity.Property(e => e.PageNo).HasColumnName("page_no");
+            entity.Property(e => e.Level).HasColumnName("level");
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order");
+            entity.Property(e => e.CreatedAt).HasColumnType("datetime2").HasColumnName("created_at");
+        });
+
+        modelBuilder.Entity<StandardPdfClauseCase>(entity =>
+        {
+            entity.ToTable("standard_pdf_clause_case");
+            entity.HasKey(e => e.Id).HasName("PK_standard_pdf_clause_case");
+            entity.HasIndex(e => e.ClauseId, "IX_standard_pdf_clause_case_clause_id");
+            entity.Property(e => e.Id).ValueGeneratedNever().HasColumnName("id");
+            entity.Property(e => e.ClauseId).HasColumnName("clause_id");
+            entity.Property(e => e.CaseTitle).HasMaxLength(200).HasColumnName("case_title");
+            entity.Property(e => e.CaseReference).HasMaxLength(100).HasColumnName("case_reference");
+            entity.Property(e => e.CaseUrl).HasMaxLength(500).HasColumnName("case_url");
+            entity.Property(e => e.Summary).HasMaxLength(1000).HasColumnName("summary");
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order");
+            entity.Property(e => e.CreatedAt).HasColumnType("datetime2").HasColumnName("created_at");
         });
 
         OnModelCreatingPartial(modelBuilder);
