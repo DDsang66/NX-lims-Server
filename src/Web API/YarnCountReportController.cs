@@ -2,23 +2,22 @@ using Microsoft.AspNetCore.Mvc;
 using NX_lims_Softlines_Command_System.src.Application.Contract.DTOs;
 using NX_lims_Softlines_Command_System.src.Application.Contract.DTOs.YarnCountContext;
 using NX_lims_Softlines_Command_System.src.Application.Interface.YarnCountContext;
-using NX_lims_Softlines_Command_System.src.Application.Service.YarnCountContext;
 using NX_lims_Softlines_Command_System.src.Domain.Share;
 
 namespace NX_lims_Softlines_Command_System.src.Web_API;
 
-/// <summary>纱支(Yarn Count)报告 API — 生成 docx / 下载</summary>
+/// <summary>纱支(Yarn Count)报告 API — 生成 docx / 下载 / 历史列表与删除</summary>
 [ApiController]
 [Route("api/[Controller]")]
 public class YarnCountReportController : ControllerBase
 {
     private readonly IYarnCountReportService _reportService;
-    private readonly IWebHostEnvironment _env;
+    private readonly IYarnCountReportFileStore _reportStore;
 
-    public YarnCountReportController(IYarnCountReportService reportService, IWebHostEnvironment env)
+    public YarnCountReportController(IYarnCountReportService reportService, IYarnCountReportFileStore reportStore)
     {
         _reportService = reportService;
-        _env = env;
+        _reportStore = reportStore;
     }
 
     /// <summary>生成纱支报告 docx</summary>
@@ -26,11 +25,23 @@ public class YarnCountReportController : ControllerBase
     public Result<DocxUrlResponseDto> Generate([FromBody] YarnCountReportRequestDto dto)
         => _reportService.Generate(dto);
 
+    /// <summary>历史报告列表（扫描 SaveDocx 根目录 + YarnCount* 月度目录）</summary>
+    [HttpGet("reports")]
+    public Result<List<YarnCountReportFileMeta>> ListReports([FromQuery] string? keyword)
+        => Result<List<YarnCountReportFileMeta>>.Ok(_reportStore.ListReports(keyword));
+
+    /// <summary>删除指定历史报告文件（前端二次确认，物理删除不可恢复）</summary>
+    [HttpDelete("reports/{fileName}")]
+    public Result<bool> DeleteReport(string fileName)
+        => _reportStore.DeleteReport(fileName)
+            ? Result<bool>.Ok(true)
+            : Result<bool>.Fail("报告文件不存在或不可删除");
+
     /// <summary>下载生成的 docx</summary>
     [HttpGet("{fileName}/download")]
     public IActionResult Download(string fileName)
     {
-        string? filePath = ResolveReportFile(fileName);
+        string? filePath = _reportStore.ResolvePath(fileName);
         if (filePath == null)
             return NotFound(new { success = false, message = "文件不存在" });
 
@@ -40,30 +51,5 @@ public class YarnCountReportController : ControllerBase
             fileDownloadName: fileName,
             enableRangeProcessing: true
         );
-    }
-
-    /// <summary>
-    /// 定位报告文件。新报告按月存 wwwroot/DocxModel/SaveDocx/{YarnCount+yyyyMM}/(与生成侧共用
-    /// YarnCountReportService.MonthlyFolder), 老报告可能在 SaveDocx/ 根目录, 还要兼容
-    /// "上月底生成、本月初才点下载"的跨月情况, 所以按 当月目录 → 根目录 → 各子目录扫一遍 的顺序找。
-    /// </summary>
-    private string? ResolveReportFile(string fileName)
-    {
-        // 文件名必须是纯文件名 —— 本方法直接把路由参数拼进磁盘路径, 先校验再拼, 挡住路径穿越
-        if (string.IsNullOrWhiteSpace(fileName) ||
-            !string.Equals(Path.GetFileName(fileName), fileName, StringComparison.Ordinal))
-            return null;
-
-        string root = Path.Combine(_env.WebRootPath, "DocxModel", "SaveDocx");
-
-        string monthly = Path.Combine(root, YarnCountReportService.MonthlyFolder(), fileName);
-        if (System.IO.File.Exists(monthly)) return monthly;
-
-        string legacy = Path.Combine(root, fileName);
-        if (System.IO.File.Exists(legacy)) return legacy;
-
-        return Directory.Exists(root)
-            ? Directory.EnumerateFiles(root, fileName, SearchOption.AllDirectories).FirstOrDefault()
-            : null;
     }
 }
